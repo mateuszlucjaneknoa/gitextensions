@@ -81,6 +81,63 @@ public static class AppResources
     /// <summary>Width of the focused input's border (Thickness).</summary>
     public const string InputFocusThicknessKey = "GE.Input.FocusThickness";
 
+    /// <summary>Resource key <c>GE.Button.BackgroundHover</c> (a brush).</summary>
+    public const string ButtonBackgroundHoverKey = "GE.Button.BackgroundHover";
+
+    /// <summary>Resource key <c>GE.Button.BorderHover</c> (a brush).</summary>
+    public const string ButtonBorderHoverKey = "GE.Button.BorderHover";
+
+    /// <summary>Resource key <c>GE.Button.BackgroundPressed</c> (a brush).</summary>
+    public const string ButtonBackgroundPressedKey = "GE.Button.BackgroundPressed";
+
+    /// <summary>Resource key <c>GE.Button.BorderPressed</c> (a brush).</summary>
+    public const string ButtonBorderPressedKey = "GE.Button.BorderPressed";
+
+    /// <summary>Resource key <c>GE.Button.BackgroundDisabled</c> (a brush).</summary>
+    public const string ButtonBackgroundDisabledKey = "GE.Button.BackgroundDisabled";
+
+    /// <summary>Resource key <c>GE.Button.BorderDisabled</c> (a brush).</summary>
+    public const string ButtonBorderDisabledKey = "GE.Button.BorderDisabled";
+
+    /// <summary>Resource key <c>GE.Button.ForegroundDisabled</c> (a brush).</summary>
+    public const string ButtonForegroundDisabledKey = "GE.Button.ForegroundDisabled";
+
+    /// <summary>Resource key <c>GE.Input.Foreground</c> (a brush).</summary>
+    public const string InputForegroundKey = "GE.Input.Foreground";
+
+    /// <summary>Resource key <c>GE.Input.BackgroundReadOnly</c> (a brush).</summary>
+    public const string InputBackgroundReadOnlyKey = "GE.Input.BackgroundReadOnly";
+
+    /// <summary>Resource key <c>GE.Input.Border</c> (a brush).</summary>
+    public const string InputBorderKey = "GE.Input.Border";
+
+    /// <summary>Resource key <c>GE.Input.BorderHover</c> (a brush).</summary>
+    public const string InputBorderHoverKey = "GE.Input.BorderHover";
+
+    /// <summary>Resource key <c>GE.Input.BackgroundDisabled</c> (a brush).</summary>
+    public const string InputBackgroundDisabledKey = "GE.Input.BackgroundDisabled";
+
+    /// <summary>Resource key <c>GE.Input.BorderDisabled</c> (a brush).</summary>
+    public const string InputBorderDisabledKey = "GE.Input.BorderDisabled";
+
+    /// <summary>Resource key <c>GE.Check.Background</c> (a brush).</summary>
+    public const string CheckBackgroundKey = "GE.Check.Background";
+
+    /// <summary>Resource key <c>GE.Check.Border</c> (a brush).</summary>
+    public const string CheckBorderKey = "GE.Check.Border";
+
+    /// <summary>Resource key <c>GE.Check.BorderHover</c> (a brush).</summary>
+    public const string CheckBorderHoverKey = "GE.Check.BorderHover";
+
+    /// <summary>Resource key <c>GE.Check.GlyphDisabled</c> (a brush).</summary>
+    public const string CheckGlyphDisabledKey = "GE.Check.GlyphDisabled";
+
+    /// <summary>Resource key <c>GE.Dialog.FooterDivider</c> (a brush).</summary>
+    public const string DialogFooterDividerKey = "GE.Dialog.FooterDivider";
+
+    /// <summary>Resource key of the PanelBackground brush (dialog content panels).</summary>
+    public const string PanelBackgroundKey = AppColorPrefix + nameof(AppColor.PanelBackground);
+
     private const double CueWidth = 2;
     private const string SmallFontSizeKey = "FontSizeSmall";
     private const string LargeFontSizeKey = "FontSizeLarge";
@@ -185,31 +242,31 @@ public static class AppResources
         Brush(ButtonBackgroundKey, tokens.ButtonBackground);
         Brush(ButtonForegroundKey, Text(tokens.ButtonBackground));
         Brush(ButtonBorderKey, Border(tokens.ButtonBorder));
-        Brush("GE.Button.BackgroundHover", tokens.ButtonBackgroundHover);
-        Brush("GE.Button.BorderHover", Cue(tokens.ButtonBorderHover, tokens.ButtonBackgroundHover));
-        Brush("GE.Button.BackgroundPressed", tokens.ButtonBackgroundPressed);
-        Brush("GE.Button.BorderPressed", Cue(tokens.ButtonBorderPressed, tokens.ButtonBackgroundPressed));
-        Brush("GE.Button.BackgroundDisabled", tokens.ButtonBackgroundDisabled);
-        Brush("GE.Button.BorderDisabled", tokens.ButtonBorderDisabled);
+        Brush(ButtonBackgroundHoverKey, tokens.ButtonBackgroundHover);
+        Brush(ButtonBorderHoverKey, Cue(tokens.ButtonBorderHover, tokens.ButtonBackgroundHover));
+        Brush(ButtonBackgroundPressedKey, tokens.ButtonBackgroundPressed);
+        Brush(ButtonBorderPressedKey, Cue(tokens.ButtonBorderPressed, tokens.ButtonBackgroundPressed));
+        Brush(ButtonBackgroundDisabledKey, tokens.ButtonBackgroundDisabled);
+        Brush(ButtonBorderDisabledKey, tokens.ButtonBorderDisabled);
 
         // Disabled text is never adjusted, so enabled and disabled stay apart (D45).
-        Brush("GE.Button.ForegroundDisabled", tokens.ButtonTextDisabled);
+        Brush(ButtonForegroundDisabledKey, tokens.ButtonTextDisabled);
         Brush(ButtonBorderDefaultKey, Cue(tokens.ButtonBorderDefault, tokens.ButtonBackground));
         Brush(InputBackgroundKey, window);
-        Brush("GE.Input.Foreground", Text(window));
-        Brush("GE.Input.BackgroundReadOnly", control);
-        Brush("GE.Input.Border", Border(tokens.InputBorder));
-        Brush("GE.Input.BorderHover", highContrast ? Text(window) : tokens.InputBorderHover);
+        Brush(InputForegroundKey, Text(window));
+        Brush(InputBackgroundReadOnlyKey, control);
+        Brush(InputBorderKey, Border(tokens.InputBorder));
+        Brush(InputBorderHoverKey, highContrast ? Text(window) : tokens.InputBorderHover);
         Brush(InputBorderFocusKey, Cue(tokens.InputBorderFocus, window));
-        Brush("GE.Input.BackgroundDisabled", control);
-        Brush("GE.Input.BorderDisabled", tokens.InputBorderDisabled);
-        Brush("GE.Check.Background", window);
-        Brush("GE.Check.Border", Border(tokens.CheckBorder));
-        Brush("GE.Check.BorderHover", Cue(tokens.CheckBorderHover, window));
+        Brush(InputBackgroundDisabledKey, control);
+        Brush(InputBorderDisabledKey, tokens.InputBorderDisabled);
+        Brush(CheckBackgroundKey, window);
+        Brush(CheckBorderKey, Border(tokens.CheckBorder));
+        Brush(CheckBorderHoverKey, Cue(tokens.CheckBorderHover, window));
         Brush(CheckGlyphKey, highContrast ? Text(window) : tokens.CheckGlyph);
-        Brush("GE.Check.GlyphDisabled", tokens.CheckGlyphDisabled);
+        Brush(CheckGlyphDisabledKey, tokens.CheckGlyphDisabled);
         Brush(DialogFooterBackgroundKey, tokens.DialogFooterBackground);
-        Brush("GE.Dialog.FooterDivider", tokens.DialogFooterDivider);
+        Brush(DialogFooterDividerKey, tokens.DialogFooterDivider);
 
         // The default and focused button: "1 px accent border + inner 1 px" (§5.1) = 2 px. A focused input: 1 px accent,
         // 2 px with high contrast so it differs from the ControlText borders around it.

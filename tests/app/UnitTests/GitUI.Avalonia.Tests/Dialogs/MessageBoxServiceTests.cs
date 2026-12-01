@@ -1,4 +1,5 @@
 ﻿using Avalonia.Controls;
+using Avalonia.Controls.Platform;
 using Avalonia.Headless.NUnit;
 using Avalonia.LogicalTree;
 using Avalonia.Threading;
@@ -107,5 +108,19 @@ public sealed class MessageBoxServiceTests
         Dispatcher.UIThread.RunJobs();
 
         (await result).Should().Be(MessageBoxResult.None);
+    }
+
+    [AvaloniaTest]
+    public void The_box_should_be_a_dialog_window_so_KWin_offers_no_minimise()
+    {
+        MessageBoxService service = Create(new DesktopEnvironment(DesktopPlatform.Linux));
+        MessageBoxWindow? opened = null;
+        service.Opened += (_, box) => opened = box;
+
+        _ = service.ShowAsync(owner: null, Text, Caption, MessageBoxButtons.OK, MessageBoxIcon.None);
+        Dispatcher.UIThread.RunJobs();
+
+        X11Properties.GetNetWmWindowType(opened!).Should().Be(X11NetWmWindowType.Dialog);
+        opened!.Choose(MessageBoxResult.OK);
     }
 }

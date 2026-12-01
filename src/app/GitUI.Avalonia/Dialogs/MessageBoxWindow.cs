@@ -1,6 +1,7 @@
 ﻿using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
+using Avalonia.Controls.Platform;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
@@ -27,8 +28,6 @@ public sealed class MessageBoxWindow : Window
     private const double MinBoxWidth = 300;
     private const double MaxTextWidth = 520;
     private const double FooterPadding = 5;
-    private const string FooterDividerKey = "GE.Dialog.FooterDivider";
-    private const string PanelBackgroundKey = AppResources.AppColorPrefix + "PanelBackground";
     private const string IconUriFormat = "avares://GitUI.Avalonia/Resources/Icons/{0}.png";
 
     /// <summary>Initializes a new instance of the <see cref="MessageBoxWindow"/> class.</summary>
@@ -41,6 +40,9 @@ public sealed class MessageBoxWindow : Window
         SizeToContent = SizeToContent.WidthAndHeight;
         CanResize = false;
         CanMinimize = false;
+
+        // A dialog window type: KWin ignores the no-minimise hints of an ordinary window (GE-006-D4).
+        X11Properties.SetNetWmWindowType(this, X11NetWmWindowType.Dialog);
         ShowInTaskbar = false;
         MinWidth = MinBoxWidth;
         Layout = buttons;
@@ -81,7 +83,7 @@ public sealed class MessageBoxWindow : Window
             Padding = new Thickness(FooterPadding),
             BorderThickness = new Thickness(0, 1, 0, 0),
             [!BackgroundProperty] = new DynamicResourceExtension(AppResources.DialogFooterBackgroundKey),
-            [!Border.BorderBrushProperty] = new DynamicResourceExtension(FooterDividerKey),
+            [!Border.BorderBrushProperty] = new DynamicResourceExtension(AppResources.DialogFooterDividerKey),
         };
         DockPanel.SetDock(footer, Dock.Bottom);
 
@@ -96,7 +98,7 @@ public sealed class MessageBoxWindow : Window
         SelectableTextBlock message = new() { Text = text, TextWrapping = TextWrapping.Wrap, MaxWidth = MaxTextWidth, VerticalAlignment = VerticalAlignment.Center };
         Grid.SetColumn(message, 1);
         body.Children.Add(message);
-        Border panel = new() { Child = body, [!BackgroundProperty] = new DynamicResourceExtension(PanelBackgroundKey) };
+        Border panel = new() { Child = body, [!BackgroundProperty] = new DynamicResourceExtension(AppResources.PanelBackgroundKey) };
 
         DockPanel root = new();
         root.Children.Add(footer);
