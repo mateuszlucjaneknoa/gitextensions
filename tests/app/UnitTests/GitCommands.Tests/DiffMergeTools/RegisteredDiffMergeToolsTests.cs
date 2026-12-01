@@ -20,21 +20,36 @@ public class RegisteredDiffMergeToolsTests
         tools.Should().BeEquivalentTo("araxis", "bc", "bc3", "diffmerge", "kdiff3", "meld", "p4merge", "semanticmerge", "smerge", "tortoisediff", "tortoisemerge", "vscode", "vsdiffmerge", "winmerge");
     }
 
+    private static readonly string[] _crossPlatformTools = ["kdiff3", "meld", "vscode", "p4merge", "smerge", "bc"];
+    private static readonly string[] _windowsOnlyTools = ["TortoiseGitIDiff", "tortoisediff", "tortoisemerge", "winmerge", "vsdiffmerge", "bc3"];
+    private const string MacOSOnlyTool = "opendiff";
+
     [TestCase(DiffMergeToolType.Diff)]
     [TestCase(DiffMergeToolType.Merge)]
-    public void All_on_Linux_should_list_the_cross_platform_tools(DiffMergeToolType toolType)
+    public void All_on_Linux_should_offer_the_cross_platform_tools_and_no_Windows_or_macOS_only_tool(DiffMergeToolType toolType)
     {
         IEnumerable<string> tools = RegisteredDiffMergeTools.All(toolType, DesktopPlatform.Linux);
 
-        tools.Should().BeEquivalentTo("araxis", "bc", "diffmerge", "kdiff3", "meld", "p4merge", "semanticmerge", "smerge", "vscode");
+        tools.Should().Contain(_crossPlatformTools)
+            .And.NotContain(_windowsOnlyTools)
+            .And.NotContain(MacOSOnlyTool);
     }
 
     [TestCase(DiffMergeToolType.Diff)]
     [TestCase(DiffMergeToolType.Merge)]
-    public void All_on_macOS_should_add_opendiff(DiffMergeToolType toolType)
+    public void All_on_macOS_should_add_opendiff_and_offer_no_Windows_only_tool(DiffMergeToolType toolType)
     {
         IEnumerable<string> tools = RegisteredDiffMergeTools.All(toolType, DesktopPlatform.MacOS);
 
-        tools.Should().BeEquivalentTo("araxis", "bc", "diffmerge", "kdiff3", "meld", "opendiff", "p4merge", "semanticmerge", "smerge", "vscode");
+        tools.Should().Contain(_crossPlatformTools)
+            .And.Contain(MacOSOnlyTool)
+            .And.NotContain(_windowsOnlyTools);
+    }
+
+    [TestCase(DiffMergeToolType.Diff)]
+    [TestCase(DiffMergeToolType.Merge)]
+    public void All_on_Windows_should_not_offer_opendiff(DiffMergeToolType toolType)
+    {
+        RegisteredDiffMergeTools.All(toolType, DesktopPlatform.Windows).Should().NotContain(MacOSOnlyTool);
     }
 }

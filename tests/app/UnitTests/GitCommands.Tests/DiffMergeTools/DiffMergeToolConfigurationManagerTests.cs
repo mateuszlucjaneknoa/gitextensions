@@ -130,14 +130,14 @@ public class DiffMergeToolConfigurationManagerTests
     }
 
     [Test]
+    [Platform(Include = "Win", Reason = "Uses Windows path syntax (drive letters, backslashes, UNC or WSL paths)")]
     public void LoadDiffMergeToolConfig_should_create_tool_config_with_userSuppliedPath_if_tool_unregistered()
     {
-        string userSuppliedPath = Path.Join(Path.GetTempPath(), "some", "path", "to the tool", "bla.exe");
-        DiffMergeToolConfiguration config = CreateManager(DesktopPlatform.Windows).LoadDiffMergeToolConfig("bla", userSuppliedPath);
+        DiffMergeToolConfiguration config = _configurationManager.LoadDiffMergeToolConfig("bla", @"c:\some\path\to the tool\bla.exe");
 
         config.Should().NotBeNull();
         config.ExeFileName.Should().Be("bla.exe");
-        config.Path.Should().Be(userSuppliedPath.ToPosixPath());
+        config.Path.Should().Be("c:/some/path/to the tool/bla.exe");
         config.DiffCommand.Should().BeEmpty();
         config.MergeCommand.Should().BeEmpty();
     }
@@ -247,6 +247,18 @@ public class DiffMergeToolConfigurationManagerTests
 
         settings.Should().BeEmpty();
         _fileSettings.GetValue($"{expectedPrefix}.{DiffToolName}.customSuffix");
+    }
+
+    [TestCase(DesktopPlatform.Linux)]
+    [TestCase(DesktopPlatform.MacOS)]
+    public void LoadDiffMergeToolConfig_should_keep_a_supplied_POSIX_path_of_an_unregistered_tool(DesktopPlatform platform)
+    {
+        DiffMergeToolConfiguration config = CreateManager(platform).LoadDiffMergeToolConfig("bla", "/opt/some tools/bla");
+
+        config.ExeFileName.Should().Be("bla");
+        config.Path.Should().Be("/opt/some tools/bla");
+        config.DiffCommand.Should().BeEmpty();
+        config.MergeCommand.Should().BeEmpty();
     }
 
     [TestCase(DesktopPlatform.Linux)]
