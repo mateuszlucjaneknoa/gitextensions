@@ -74,9 +74,10 @@ public sealed class MessageBoxService : IMessageBoxService
             return box.Result;
         }
 
-        // No window yet (startup): a normal window centred on the screen; wait for it to close.
+        // No window yet (startup): a normal window centred on the screen, with its own taskbar entry; wait for it to close.
         TaskCompletionSource<MessageBoxResult> closed = new(TaskCreationOptions.RunContinuationsAsynchronously);
         box.WindowStartupLocation = WindowStartupLocation.CenterScreen;
+        box.ShowInTaskbar = true;
         box.Closed += (_, _) => closed.TrySetResult(box.Result);
         box.Show();
         Opened?.Invoke(this, box);

@@ -1,12 +1,15 @@
 ﻿using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
+using Avalonia.Markup.Xaml.MarkupExtensions;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
 using GitExtensions.Extensibility.UI;
+using GitUI.Avalonia.Theming;
 using GitUI.Avalonia.Translation;
 
 namespace GitUI.Avalonia.Dialogs;
@@ -23,6 +26,9 @@ public sealed class MessageBoxWindow : Window
     private const double IconSize = 32;
     private const double MinBoxWidth = 300;
     private const double MaxTextWidth = 520;
+    private const double FooterPadding = 5;
+    private const string FooterDividerKey = "GE.Dialog.FooterDivider";
+    private const string PanelBackgroundKey = AppResources.AppColorPrefix + "PanelBackground";
     private const string IconUriFormat = "avares://GitUI.Avalonia/Resources/Icons/{0}.png";
 
     /// <summary>Initializes a new instance of the <see cref="MessageBoxWindow"/> class.</summary>
@@ -34,14 +40,16 @@ public sealed class MessageBoxWindow : Window
         AutomationProperties.SetName(this, caption);
         SizeToContent = SizeToContent.WidthAndHeight;
         CanResize = false;
+        CanMinimize = false;
         ShowInTaskbar = false;
         MinWidth = MinBoxWidth;
         Layout = buttons;
 
-        DockPanel footer = new() { Margin = new Thickness(0, ContentMargin, 0, 0), LastChildFill = false };
+        // Content on the panel colour, buttons on a footer band with a divider on top (§3.1, §5.11, as GitExtensionsDialog).
+        DockPanel buttonRow = new() { LastChildFill = false };
         StackPanel trailing = new() { Orientation = Orientation.Horizontal, Spacing = ButtonSpacing };
         DockPanel.SetDock(trailing, Dock.Right);
-        footer.Children.Add(trailing);
+        buttonRow.Children.Add(trailing);
         foreach (MessageBoxResult result in buttons.All)
         {
             Button button = new()
@@ -55,10 +63,11 @@ public sealed class MessageBoxWindow : Window
             };
             AutomationProperties.SetName(button, AccessKeyText.StripWinForms(buttonText(result)));
             button.Click += OnButtonClick;
+            _buttons.Add(button);
             if (result == buttons.Leading)
             {
                 DockPanel.SetDock(button, Dock.Left);
-                footer.Children.Add(button);
+                buttonRow.Children.Add(button);
             }
             else
             {
@@ -66,7 +75,17 @@ public sealed class MessageBoxWindow : Window
             }
         }
 
-        Grid body = new() { ColumnDefinitions = new ColumnDefinitions("Auto,*"), RowDefinitions = new RowDefinitions("*,Auto"), Margin = new Thickness(ContentMargin) };
+        Border footer = new()
+        {
+            Child = buttonRow,
+            Padding = new Thickness(FooterPadding),
+            BorderThickness = new Thickness(0, 1, 0, 0),
+            [!BackgroundProperty] = new DynamicResourceExtension(AppResources.DialogFooterBackgroundKey),
+            [!Border.BorderBrushProperty] = new DynamicResourceExtension(FooterDividerKey),
+        };
+        DockPanel.SetDock(footer, Dock.Bottom);
+
+        Grid body = new() { ColumnDefinitions = new ColumnDefinitions("Auto,*"), Margin = new Thickness(ContentMargin) };
         Bitmap? image = LoadIcon(icon);
         if (image is not null)
         {
@@ -77,11 +96,15 @@ public sealed class MessageBoxWindow : Window
         SelectableTextBlock message = new() { Text = text, TextWrapping = TextWrapping.Wrap, MaxWidth = MaxTextWidth, VerticalAlignment = VerticalAlignment.Center };
         Grid.SetColumn(message, 1);
         body.Children.Add(message);
-        Grid.SetRow(footer, 1);
-        Grid.SetColumnSpan(footer, 2);
-        body.Children.Add(footer);
-        Content = body;
+        Border panel = new() { Child = body, [!BackgroundProperty] = new DynamicResourceExtension(PanelBackgroundKey) };
+
+        DockPanel root = new();
+        root.Children.Add(footer);
+        root.Children.Add(panel);
+        Content = root;
     }
+
+    private readonly List<Button> _buttons = [];
 
     /// <summary>Gets the button layout.</summary>
     public DialogButtons Layout { get; }
@@ -94,6 +117,16 @@ public sealed class MessageBoxWindow : Window
     {
         Result = result;
         Close(result);
+    }
+
+    /// <inheritdoc/>
+    protected override void OnOpened(EventArgs e)
+    {
+        base.OnOpened(e);
+
+        // As in WinForms and GNOME: the default button has the focus, so Space presses it and Tab moves on from it.
+        Button? initial = _buttons.FirstOrDefault(button => button.IsDefault) ?? _buttons.FirstOrDefault();
+        initial?.Focus(NavigationMethod.Tab);
     }
 
     private static Bitmap? LoadIcon(MessageBoxIcon icon)
