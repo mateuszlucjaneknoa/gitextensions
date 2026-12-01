@@ -5,6 +5,7 @@ namespace GitExtensions.Extensibility.Translations;
 public static class Translator
 {
     private const string EnglishTranslationName = "English";
+    private const string TranslationFileExtension = ".xlf";
 
     // Try to cache the translation as long as possible
     private static IDictionary<string, TranslationFile> _translation = new Dictionary<string, TranslationFile>();
@@ -22,8 +23,7 @@ public static class Translator
             string translationsDir = GetTranslationDir();
             if (Directory.Exists(translationsDir))
             {
-                IEnumerable<string> result = Directory.EnumerateFiles(translationsDir, translationName + "*.xlf");
-                foreach (string file in result)
+                foreach (string file in GetTranslationFiles(translationsDir, translationName))
                 {
                     string name = Path.GetFileNameWithoutExtension(file)[translationName.Length..];
                     TranslationFile t = TranslationSerializer.Deserialize(file) ??
@@ -37,6 +37,26 @@ public static class Translator
 
         _name = translationName;
         return _translation;
+    }
+
+    /// <summary>
+    ///  Returns the files of <paramref name="translationName"/>: <c>&lt;name&gt;.xlf</c> and <c>&lt;name&gt;.&lt;part&gt;.xlf</c>
+    ///  (for example <c>.Plugins</c>), main file first, in a fixed order. A regional variant whose name starts with the
+    ///  same text (<c>Spanish (Argentina).xlf</c>, <c>th_TH.xlf</c>) is not part of it: every returned file is applied in
+    ///  turn, so a variant would override the language by the file system's enumeration order.
+    /// </summary>
+    internal static IEnumerable<string> GetTranslationFiles(string translationsDir, string translationName)
+    {
+        const string partSeparator = ".";
+        return Directory.EnumerateFiles(translationsDir, translationName + "*" + TranslationFileExtension)
+            .Where(file =>
+            {
+                string name = Path.GetFileNameWithoutExtension(file);
+                return name.Equals(translationName, StringComparison.OrdinalIgnoreCase)
+                    || (name.StartsWith(translationName + partSeparator, StringComparison.OrdinalIgnoreCase) && name.Length > translationName.Length + 1);
+            })
+            .OrderBy(file => Path.GetFileNameWithoutExtension(file).Length)
+            .ThenBy(file => file, StringComparer.Ordinal);
     }
 
     public static string GetTranslationDir()
