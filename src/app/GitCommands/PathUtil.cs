@@ -1,4 +1,5 @@
 ﻿using System.Buffers;
+using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.Text.RegularExpressions;
 
@@ -453,34 +454,54 @@ public static partial class PathUtil
         }
 
         string[] candidates = GetExecutableCandidates(name, environment, isWindows);
-        try
+        if (Path.IsPathRooted(name) || name.Contains(Path.DirectorySeparatorChar) || name.Contains(PosixDirectorySeparatorChar))
         {
-            if (Path.IsPathRooted(name) || name.Contains(Path.DirectorySeparatorChar) || name.Contains(PosixDirectorySeparatorChar))
+            foreach (string candidate in candidates)
             {
-                fullPath = candidates.Select(Path.GetFullPath).FirstOrDefault(isExecutableFile);
-                return fullPath is not null;
-            }
-
-            foreach (string folder in pathsProvider.GetEnvironmentValidPaths())
-            {
-                foreach (string candidate in candidates)
+                if (TryCheck(() => Path.GetFullPath(candidate), out fullPath))
                 {
-                    string path = Path.Join(folder, candidate);
-                    if (isExecutableFile(path))
-                    {
-                        fullPath = path;
-                        return true;
-                    }
+                    return true;
                 }
             }
+
+            fullPath = null;
+            return false;
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+
+        foreach (string folder in pathsProvider.GetEnvironmentValidPaths())
         {
-            // An unreadable PATH entry is skipped like a missing executable.
+            foreach (string candidate in candidates)
+            {
+                if (TryCheck(() => Path.Join(folder, candidate), out fullPath))
+                {
+                    return true;
+                }
+            }
         }
 
         fullPath = null;
         return false;
+
+        // An entry that cannot be checked (an invalid path, a file that disappears, no access) is skipped
+        // like a missing executable, and the search goes on.
+        bool TryCheck(Func<string> getPath, [NotNullWhen(returnValue: true)] out string? path)
+        {
+            try
+            {
+                path = getPath();
+                if (isExecutableFile(path))
+                {
+                    return true;
+                }
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+            {
+                Trace.WriteLine($"Skipped a PATH entry that cannot be checked: {ex.Message}");
+            }
+
+            path = null;
+            return false;
+        }
     }
 
     private static string[] GetExecutableCandidates(string name, IEnvironmentAbstraction environment, bool isWindows)
