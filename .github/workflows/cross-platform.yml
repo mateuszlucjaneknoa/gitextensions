@@ -19,6 +19,8 @@ env:
   DOTNET_NOLOGO: true
   DOTNET_SKIP_FIRST_TIME_EXPERIENCE: true
   DOTNET_CLI_TELEMETRY_OPTOUT: true
+  # No telemetry (D8): Avalonia's build tasks report usage unless opted out.
+  AVALONIA_TELEMETRY_OPTOUT: 1
   SOLUTION_FILTER: GitExtensions.CrossPlatform.slnf
 
 permissions:
