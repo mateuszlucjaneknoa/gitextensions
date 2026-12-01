@@ -84,4 +84,19 @@ public sealed class AvaloniaTranslatableItemAdapterTests
 
         textBlock.Text.Should().Be("Branch");
     }
+
+    [AvaloniaTest]
+    public void Adapter_without_access_keys_should_strip_them_from_menus_and_buttons()
+    {
+        MenuItem item = new();
+        Button button = new() { Content = "x" };
+        AvaloniaTranslatableItemAdapter adapter = AvaloniaTranslatableItemAdapter.For(showAccessKeys: false);
+
+        adapter.Apply(item, AvaloniaTranslatableItemAdapter.TextProperty, "E&xit");
+        adapter.Apply(button, AvaloniaTranslatableItemAdapter.TextProperty, "&Save my_file");
+
+        item.Header.Should().Be("Exit");
+        button.Content.Should().Be("Save my__file");
+        adapter.GetValue(button, AvaloniaTranslatableItemAdapter.TextProperty).Should().Be("Save my_file");
+    }
 }

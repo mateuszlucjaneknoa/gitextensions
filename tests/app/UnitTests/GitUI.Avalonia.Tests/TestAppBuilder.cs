@@ -1,8 +1,12 @@
 ﻿using Avalonia;
 using Avalonia.Headless;
+using Avalonia.Markup.Xaml.Styling;
 using Avalonia.Media;
 using Avalonia.Themes.Simple;
+using GitUI.Avalonia.Platform;
+using GitUI.Avalonia.Theming;
 using GitUI.AvaloniaTests;
+using GitUI.AvaloniaTests.Helpers;
 
 [assembly: AvaloniaTestApplication(typeof(TestAppBuilder))]
 
@@ -14,7 +18,9 @@ namespace GitUI.AvaloniaTests;
 /// </summary>
 public sealed class TestAppBuilder
 {
-    private const string InterFontFamily = "avares://Avalonia.Fonts.Inter/Assets#Inter";
+    /// <summary>The bundled font of the tests.</summary>
+    public const string InterFontFamily = "avares://Avalonia.Fonts.Inter/Assets#Inter";
+    private const string GitExtensionsStylesUri = "avares://GitUI.Avalonia/Styles/GitExtensionsStyles.axaml";
 
     public static AppBuilder BuildAvaloniaApp()
         => AppBuilder.Configure<TestApplication>()
@@ -25,6 +31,13 @@ public sealed class TestAppBuilder
 
     private sealed class TestApplication : Application
     {
-        public override void Initialize() => Styles.Add(new SimpleTheme());
+        public override void Initialize()
+        {
+            Styles.Add(new SimpleTheme());
+            Styles.Add(new StyleInclude(new Uri("avares://GitUI.AvaloniaTests")) { Source = new Uri(GitExtensionsStylesUri) });
+
+            // The app's styles take the font from these resources; tests pin Inter (AppThemes.Pin keeps it).
+            AppResources.ApplyDesktop(Resources, AppThemes.TestFonts, DesktopPreferences.Default);
+        }
     }
 }

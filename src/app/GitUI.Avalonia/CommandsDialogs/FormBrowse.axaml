@@ -1,0 +1,11 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="GitUI.Avalonia.CommandsDialogs.FormBrowse"
+        Title="Git Extensions"
+        Icon="avares://GitUI.Avalonia/Resources/Logo/git-extensions-logo-256px.png"
+        Width="923" Height="573">
+  <!--
+    The main window. GE-006 only provides the empty frame; GE-012 ports the WinForms FormBrowse into it.
+    Size: the WinForms ClientSize, as a starting size (platform fonts are larger, D50).
+  -->
+</Window>

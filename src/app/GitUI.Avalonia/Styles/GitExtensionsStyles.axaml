@@ -1,0 +1,14 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!--
+    Base styles on top of the Simple theme. Colours, fonts and the scroll-bar behaviour are application resources
+    set by AppResources from the Git Extensions theme and the desktop (design sheets §1, §2.3, §7.5).
+  -->
+  <Style Selector="Window">
+    <Setter Property="FontFamily" Value="{DynamicResource ContentControlThemeFontFamily}" />
+    <Setter Property="FontSize" Value="{DynamicResource FontSizeNormal}" />
+  </Style>
+  <Style Selector="ScrollViewer">
+    <Setter Property="AllowAutoHide" Value="{DynamicResource GE.ScrollBars.AllowAutoHide}" />
+  </Style>
+</Styles>

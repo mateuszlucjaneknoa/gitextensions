@@ -6,10 +6,29 @@
 
   <ItemGroup>
     <PackageReference Include="Avalonia" />
+    <PackageReference Include="Avalonia.Themes.Simple" />
+    <PackageReference Include="Tmds.DBus.Protocol" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\GitExtensions.Extensibility\GitExtensions.Extensibility.csproj" />
+    <ProjectReference Include="..\GitUI.Core\GitUI.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="System.Drawing" />
+  </ItemGroup>
+
+  <!--
+    Assets stay in the frozen GitUI project until it is deleted (architecture §2): linked, never copied.
+    Icons are Avalonia resources; themes and translations are files next to the app, where ThemePathProvider and
+    Translator look for them. Content flows to every project that references this one (the app and its tests).
+  -->
+  <ItemGroup>
+    <AvaloniaResource Include="..\GitUI\Resources\Icons\*.png;..\GitUI\Resources\Icons\*.ico" Link="Resources\Icons\%(Filename)%(Extension)" />
+    <AvaloniaResource Include="..\..\..\setup\assets\Logo\git-extensions-logo-*px.png" Link="Resources\Logo\%(Filename)%(Extension)" />
+    <Content Include="..\GitUI\Themes\*.css" Link="Themes\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\GitUI\Translation\*.xlf" Link="Translation\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

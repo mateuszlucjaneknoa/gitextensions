@@ -32,8 +32,23 @@ public sealed class AvaloniaTranslatableItemAdapter : ITranslatableItemAdapter
     private static readonly string[] _textAndToolTip = [TextProperty, ToolTipTextProperty];
     private static readonly string[] _toolTipOnly = [ToolTipTextProperty];
 
-    /// <summary>Gets the shared instance.</summary>
+    private readonly bool _showAccessKeys;
+
+    /// <summary>Initializes a new instance of the <see cref="AvaloniaTranslatableItemAdapter"/> class.</summary>
+    /// <param name="showAccessKeys">Whether menus, buttons and labels show access keys; <see langword="false"/> on macOS (D23).</param>
+    public AvaloniaTranslatableItemAdapter(bool showAccessKeys = true)
+    {
+        _showAccessKeys = showAccessKeys;
+    }
+
+    /// <summary>Gets the instance that shows access keys (Linux, Windows).</summary>
     public static AvaloniaTranslatableItemAdapter Instance { get; } = new();
+
+    /// <summary>Gets the instance that shows no access keys (macOS).</summary>
+    public static AvaloniaTranslatableItemAdapter WithoutAccessKeys { get; } = new(showAccessKeys: false);
+
+    /// <summary>Returns the adapter for a platform: no access keys on macOS.</summary>
+    public static AvaloniaTranslatableItemAdapter For(bool showAccessKeys) => showAccessKeys ? Instance : WithoutAccessKeys;
 
     /// <inheritdoc/>
     public IEnumerable<(string Name, object Item)> GetNamedItems(object view)
@@ -127,16 +142,16 @@ public sealed class AvaloniaTranslatableItemAdapter : ITranslatableItemAdapter
                 window.Title = AccessKeyText.StripWinForms(value);
                 break;
             case HeaderedSelectingItemsControl selecting:
-                selecting.Header = AccessKeyText.FromWinForms(value);
+                selecting.Header = AccessKeyText.ForDisplay(value, _showAccessKeys);
                 break;
             case HeaderedItemsControl headeredItems:
-                headeredItems.Header = AccessKeyText.FromWinForms(value);
+                headeredItems.Header = AccessKeyText.ForDisplay(value, _showAccessKeys);
                 break;
             case HeaderedContentControl headered:
-                headered.Header = AccessKeyText.FromWinForms(value);
+                headered.Header = AccessKeyText.ForDisplay(value, _showAccessKeys);
                 break;
             case ContentControl { Content: string } content:
-                content.Content = AccessKeyText.FromWinForms(value);
+                content.Content = AccessKeyText.ForDisplay(value, _showAccessKeys);
                 break;
             case TextBlock textBlock:
                 textBlock.Text = AccessKeyText.StripWinForms(value);

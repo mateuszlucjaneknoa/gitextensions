@@ -74,6 +74,22 @@ public static class AccessKeyText
         return result.ToString();
     }
 
+    /// <summary>
+    ///  Converts <paramref name="winFormsText"/> for a menu item, button or label: with access keys as on
+    ///  Linux and Windows, or without them (macOS, D23), escaping literal underscores so Avalonia shows them.
+    /// </summary>
+    public static string ForDisplay(string winFormsText, bool showAccessKeys)
+    {
+        ArgumentNullException.ThrowIfNull(winFormsText);
+        if (showAccessKeys)
+        {
+            return FromWinForms(winFormsText);
+        }
+
+        string escapedUnderscore = new(AvaloniaMarker, 2);
+        return StripWinForms(winFormsText).Replace(AvaloniaMarker.ToString(), escapedUnderscore, StringComparison.Ordinal);
+    }
+
     /// <summary>Removes WinForms access-key markers, for places without access keys (window titles).</summary>
     public static string StripWinForms(string winFormsText)
     {
