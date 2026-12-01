@@ -1,0 +1,9 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="GitExtensions.Avalonia.App"
+             Name="Git Extensions">
+  <Application.Styles>
+    <SimpleTheme />
+    <StyleInclude Source="avares://GitUI.Avalonia/Styles/GitExtensionsStyles.axaml" />
+  </Application.Styles>
+</Application>
