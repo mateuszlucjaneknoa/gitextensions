@@ -55,7 +55,7 @@ public interface IGitUICommands : IServiceProvider
     Task<bool> StartCheckoutRemoteBranchAsync(object? owner, string branch);
     Task<bool> StartCheckoutRevisionDialogAsync(object? owner, string? revision = null);
     Task<bool> StartCherryPickDialogAsync(object? owner = null, GitRevision? revision = null);
-    Task<bool> StartCherryPickDialogAsync(object? owner, IEnumerable<GitRevision> revisions);
+    Task<bool> StartCherryPickRevisionsDialogAsync(object? owner, IEnumerable<GitRevision> revisions);
     Task<bool> StartCleanupRepositoryDialogAsync(object? owner = null, string? path = null);
     Task<bool> StartCloneDialogAsync(object? owner, string url, EventHandler<GitModuleEventArgs> gitModuleChanged);
     Task<bool> StartCloneDialogAsync(object? owner, string? url = null, bool openedFromProtocolHandler = false, EventHandler<GitModuleEventArgs>? gitModuleChanged = null);
@@ -69,7 +69,7 @@ public interface IGitUICommands : IServiceProvider
     Task StartCreatePullRequestAsync(object? owner);
     Task StartCreatePullRequestAsync(object? owner, IRepositoryHostPlugin gitHoster, string? chooseRemote = null, string? chooseBranch = null);
     Task<bool> StartCreateTagDialogAsync(object? owner = null, GitRevision? revision = null);
-    Task<bool> StartDeleteBranchDialogAsync(object? owner, IEnumerable<string> branches);
+    Task<bool> StartDeleteBranchesDialogAsync(object? owner, IEnumerable<string> branches);
     Task<bool> StartDeleteBranchDialogAsync(object? owner, string branch);
     Task<bool> StartDeleteRemoteBranchDialogAsync(object? owner, string remoteBranch);
     Task<bool> StartDeleteTagDialogAsync(object? owner, string? tag);
@@ -110,9 +110,19 @@ public interface IGitUICommands : IServiceProvider
     Task<bool> StartResetCurrentBranchDialogAsync(object? owner, string branch);
     Task<bool> StartResolveConflictsDialogAsync(object? owner = null, bool offerCommit = true);
     Task<bool> StartRevertCommitDialogAsync(object? owner, GitRevision revision);
-    Task<bool> StartSettingsDialogAsync(object? owner, IGitPlugin gitPlugin);
+
+    /// <summary>
+    ///  Opens the settings dialog on the page of <paramref name="gitPlugin"/>.
+    /// </summary>
+    Task<bool> StartPluginSettingsDialogAsync(object? owner, IGitPlugin gitPlugin);
+
     Task<bool> StartSettingsDialogAsync(object? owner, SettingsPageReference? initialPage = null);
-    Task<bool> StartSettingsDialogAsync(object? owner, Type pageType);
+
+    /// <summary>
+    ///  Opens the settings dialog on the page of type <paramref name="pageType"/>.
+    /// </summary>
+    Task<bool> StartSettingsPageDialogAsync(object? owner, Type pageType);
+
     Task<bool> StartSparseWorkingCopyDialogAsync(object? owner);
     Task<bool> StartSquashCommitDialogAsync(object? owner, GitRevision revision);
     Task<bool> StartStashDialogAsync(object? owner = null, bool manageStashes = true, string? initialStash = null);

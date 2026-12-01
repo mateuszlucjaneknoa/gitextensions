@@ -80,6 +80,22 @@ public sealed class DialogContractTests
         synchronous.Should().BeEmpty();
     }
 
+    [Test]
+    public void GitUICommands_overloads_should_not_differ_only_in_a_nullable_second_parameter()
+    {
+        // StartXxxAsync(owner, null) must compile: overloads that differ only in a second parameter that accepts
+        // null are ambiguous for such a call (CS0121).
+        IEnumerable<string> ambiguous = GetMethods(typeof(IGitUICommands))
+            .Where(method => method.GetParameters().Length >= 2 && AcceptsNull(method.GetParameters()[1].ParameterType))
+            .GroupBy(method => (method.Name, method.GetParameters().Length))
+            .Where(group => group.Count() > 1)
+            .Select(group => group.Key.Name);
+
+        ambiguous.Should().BeEmpty();
+    }
+
+    private static bool AcceptsNull(Type type) => !type.IsValueType || Nullable.GetUnderlyingType(type) is not null;
+
     private static bool IsTask(Type type)
         => type == typeof(Task) || (type.IsGenericType && type.GetGenericTypeDefinition() == typeof(Task<>));
 }
