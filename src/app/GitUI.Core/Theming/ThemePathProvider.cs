@@ -19,9 +19,16 @@ public class ThemePathProvider : IThemePathProvider
     private const string Subdirectory = "Themes";
 
     public ThemePathProvider()
+        : this(AppSettings.GetGitExtensionsDirectory() ?? throw new DirectoryNotFoundException("Application directory not found"))
     {
-        string appDirectory = AppSettings.GetGitExtensionsDirectory() ??
-            throw new DirectoryNotFoundException("Application directory not found");
+    }
+
+    /// <summary>
+    ///  Initializes a new instance of the <see cref="ThemePathProvider"/> class for the app in <paramref name="appDirectory"/>
+    ///  (the Avalonia app passes <see cref="AppContext.BaseDirectory"/>, which is also right under a test host).
+    /// </summary>
+    public ThemePathProvider(string appDirectory)
+    {
         AppThemesDirectory = Path.Join(appDirectory, Subdirectory);
 
         string? userDirectory = AppSettings.ApplicationDataPath.Value;
