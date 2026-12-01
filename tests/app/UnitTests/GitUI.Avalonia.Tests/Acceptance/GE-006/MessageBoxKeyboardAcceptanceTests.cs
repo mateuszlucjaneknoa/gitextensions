@@ -79,6 +79,23 @@ public sealed class MessageBoxKeyboardAcceptanceTests
         (await result).Should().Be(MessageBoxResult.OK);
     }
 
+    // G2: the focused button on open is the default one, for every button set.
+    [AvaloniaTest]
+    [TestCase(MessageBoxButtons.OK, MessageBoxResult.None, MessageBoxResult.OK)]
+    [TestCase(MessageBoxButtons.YesNo, MessageBoxResult.None, MessageBoxResult.Yes)]
+    [TestCase(MessageBoxButtons.YesNoCancel, MessageBoxResult.Cancel, MessageBoxResult.Cancel)]
+    [TestCase(MessageBoxButtons.RetryCancel, MessageBoxResult.None, MessageBoxResult.Retry)]
+    public void G2_BoxOpens_TheDefaultButtonHasTheFocus(MessageBoxButtons buttons, MessageBoxResult defaultResult, MessageBoxResult expected)
+    {
+        (MessageBoxWindow box, _) = Open(buttons, defaultResult);
+
+        Button? focused = box.FocusManager?.GetFocusedElement() as Button;
+
+        focused.Should().NotBeNull();
+        focused!.Tag.Should().Be(expected);
+        box.Choose(expected);
+    }
+
     // G2: the default button has the keyboard focus when the box opens (a destructive Yes/No box: No).
     [AvaloniaTest]
     public void G2_DestructiveYesNoBox_FocusesTheSafeDefaultButtonOnOpen()

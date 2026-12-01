@@ -34,4 +34,18 @@ public sealed class ConfiguredLanguageAcceptanceTests
         loaded.Should().Contain(MainFile);
         loaded.Should().OnlyContain(suffix => suffix.Length == 0 || suffix.StartsWith(FileSuffixSeparator, StringComparison.Ordinal));
     }
+
+    // AC2: a regional variant loads its own files, with its main file applied first (then ".Plugins").
+    [TestCase("Spanish (Argentina)")]
+    [TestCase("Portuguese (Brazil)")]
+    [TestCase("th_TH")]
+    [TestCase("vi_VN")]
+    public void AC2_RegionalVariant_LoadsItsOwnFilesMainFileFirst(string language)
+    {
+        IEnumerable<string> loaded = Translator.GetTranslation(language).Keys;
+
+        loaded.Should().NotBeEmpty();
+        loaded.First().Should().Be(MainFile);
+        loaded.Should().OnlyContain(suffix => suffix.Length == 0 || suffix.StartsWith(FileSuffixSeparator, StringComparison.Ordinal));
+    }
 }

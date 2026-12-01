@@ -53,6 +53,20 @@ public sealed class MessageBoxChromeAcceptanceTests
         owner.Close();
     }
 
+    // H5: a box with an owner is modal to it and, as in WinForms, has no taskbar entry of its own.
+    [AvaloniaTest]
+    public void H5_MessageBoxWithOwner_StaysOutOfTheTaskbar()
+    {
+        Window owner = new();
+        owner.Show();
+
+        MessageBoxWindow box = Open(owner);
+
+        box.ShowInTaskbar.Should().BeFalse();
+        box.Choose(MessageBoxResult.OK);
+        owner.Close();
+    }
+
     // H5: a box without an owner is a top-level window of its own, so it appears in the taskbar
     // (otherwise, once behind other windows, only Alt+Tab finds it).
     [AvaloniaTest]
