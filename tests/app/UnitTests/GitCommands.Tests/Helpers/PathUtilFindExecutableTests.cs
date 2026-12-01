@@ -1,4 +1,5 @@
-﻿using GitCommands;
+﻿using System.Runtime.Versioning;
+using GitCommands;
 using NSubstitute;
 
 namespace GitCommandsTests.Helpers;
@@ -74,6 +75,7 @@ public sealed class PathUtilFindExecutableTests
 
     [Test]
     [Platform(Exclude = "Win", Reason = "Checks the Unix execute permission")]
+    [UnsupportedOSPlatform("windows")]
     public void TryFindExecutable_should_find_only_files_with_execute_permission_on_the_real_PATH()
     {
         string folder = Path.Join(Path.GetTempPath(), Guid.NewGuid().ToString("N"));

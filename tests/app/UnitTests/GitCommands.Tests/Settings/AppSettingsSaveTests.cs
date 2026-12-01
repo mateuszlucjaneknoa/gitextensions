@@ -15,7 +15,7 @@ public sealed class AppSettingsSaveTests
     [TearDown]
     public void TearDown()
     {
-        AppSettings.SetString(SettingName, null);
+        AppSettings.SettingsContainer.SetString(SettingName, null);
         AppSettings.SaveSettings();
     }
 

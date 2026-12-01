@@ -97,7 +97,8 @@ public sealed class SettingsDirectoryTests
         {
             Environment.SetEnvironmentVariable(variable, configHome);
 
-            SettingsDirectory.ResolveSettings(DesktopPlatform.Linux, Environment.GetFolderPath)
+            // The folder does not exist yet, as on a fresh system: DoNotVerify keeps .NET from returning "".
+            SettingsDirectory.ResolveSettings(DesktopPlatform.Linux, folder => Environment.GetFolderPath(folder, Environment.SpecialFolderOption.DoNotVerify))
                 .Should().Be(Path.Join(configHome, "gitextensions"));
         }
         finally

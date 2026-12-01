@@ -203,7 +203,7 @@ public class CommitMessageManagerTests
     [Test]
     public async Task WriteCommitMessageToFileAsync_should_write_COMMITMESSAGE()
     {
-        CommitMessageManager manager = new(_owner, _referenceRepository.Module.WorkingDir, _referenceRepository.Module.CommitEncoding, overriddenCommitMessage: null);
+        CommitMessageManager manager = new(_referenceRepository.Module.WorkingDir, _referenceRepository.Module.CommitEncoding, overriddenCommitMessage: null);
 
         File.Exists(manager.CommitMessagePath).Should().BeFalse();
 
@@ -214,6 +214,7 @@ public class CommitMessageManagerTests
         File.Exists(manager.CommitMessagePath).Should().BeTrue();
     }
 
+    [Platform(Include = "Win", Reason = "Expects Windows line endings (Environment.NewLine is CRLF only on Windows)")]
     [TestCase("utf-8")]
     [TestCase("Utf-8")]
     [TestCase("UTF-8")]
@@ -222,7 +223,7 @@ public class CommitMessageManagerTests
         GitModule module = _referenceRepository.Module;
         module.SetSetting("i18n.commitencoding", encodingName);
         module.CommitEncoding.Preamble.Length.Should().Be(0);
-        CommitMessageManager manager = new(_owner, _referenceRepository.Module.WorkingDir, _referenceRepository.Module.CommitEncoding);
+        CommitMessageManager manager = new(_referenceRepository.Module.WorkingDir, _referenceRepository.Module.CommitEncoding);
 
         File.Exists(manager.CommitMessagePath).Should().BeFalse();
 
@@ -236,7 +237,7 @@ public class CommitMessageManagerTests
     [Test]
     public async Task WriteCommitMessageToFileAsync_should_write_MERGE_MSG()
     {
-        CommitMessageManager manager = new(_owner, _referenceRepository.Module.WorkingDir, _referenceRepository.Module.CommitEncoding, overriddenCommitMessage: null);
+        CommitMessageManager manager = new(_referenceRepository.Module.WorkingDir, _referenceRepository.Module.CommitEncoding, overriddenCommitMessage: null);
 
         File.Exists(manager.MergeMessagePath).Should().BeFalse();
 

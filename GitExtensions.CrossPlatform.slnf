@@ -10,9 +10,12 @@
       "src/app/ResourceManager/ResourceManager.csproj",
       "src/plugins/GitUIPluginInterfaces/GitUIPluginInterfaces.csproj",
       "tests/CommonTestUtils/CommonTestUtils.csproj",
+      "tests/app/UnitTests/GitCommands.Tests/GitCommands.Tests.csproj",
       "tests/app/UnitTests/GitExtensions.Extensibility.Tests/GitExtensions.Extensibility.Tests.csproj",
+      "tests/app/UnitTests/GitExtUtils.Tests/GitExtUtils.Tests.csproj",
       "tests/app/UnitTests/GitUI.Avalonia.Tests/GitUI.Avalonia.Tests.csproj",
-      "tests/app/UnitTests/ResourceManager.Tests/ResourceManager.Tests.csproj"
+      "tests/app/UnitTests/ResourceManager.Tests/ResourceManager.Tests.csproj",
+      "tests/plugins/UnitTests/GitUIPluginInterfaces.Tests/GitUIPluginInterfaces.Tests.csproj"
     ]
   }
 }

@@ -1,4 +1,7 @@
-﻿using GitCommands;
+﻿using GitCommands.Git;
+using GitExtensions.Extensibility;
+using GitExtensions.Extensibility.Git;
+using NSubstitute;
 
 namespace GitCommandsTests.Git;
 
@@ -20,7 +23,11 @@ public sealed class GitVersionSupportTests
     public void IsSupported_should_be_true_for_an_unknown_version()
     {
         // A missing git executable is reported separately, not as an unsupported version.
-        GitVersion unknown = new(null);
+        IExecutable missingGit = Substitute.For<IExecutable>();
+        missingGit.Command.Returns($"missing-git-{Guid.NewGuid():N}");
+        missingGit.Start().ReturnsForAnyArgs(_ => throw new FileNotFoundException("git"));
+
+        IGitVersion unknown = GitVersion.CurrentVersion(missingGit);
 
         unknown.IsUnknown.Should().BeTrue();
         unknown.IsSupported.Should().BeTrue();

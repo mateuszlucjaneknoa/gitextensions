@@ -36,7 +36,7 @@ public class GitTagControllerTest
 
         await _controller.CreateTagAsync(args, owner: null);
 
-        await _uiCommands.Received(1).StartCommandLineProcessDialogAsync(null, Arg.Is<IGitCommand>(cmd => cmd.Arguments.StartsWith("tag")));
+        await _uiCommands.Received(1).StartCommandLineProcessDialogAsync(Arg.Is<object?>(owner => owner == null), Arg.Is<IGitCommand>(cmd => cmd.Arguments.StartsWith("tag")));
     }
 
     [Test]

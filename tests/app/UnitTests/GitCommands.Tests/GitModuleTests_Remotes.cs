@@ -80,6 +80,7 @@ partial class GitModuleTests
         }
     }
 
+    [Platform(Include = "Win", Reason = "Uses Windows path syntax (drive letters, backslashes, UNC or WSL paths)")]
     [Test]
     public async Task GetRemotes_should_parse_correctly_configured_remotes()
     {

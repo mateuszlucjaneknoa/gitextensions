@@ -132,11 +132,12 @@ public class DiffMergeToolConfigurationManagerTests
     [Test]
     public void LoadDiffMergeToolConfig_should_create_tool_config_with_userSuppliedPath_if_tool_unregistered()
     {
-        DiffMergeToolConfiguration config = CreateManager(DesktopPlatform.Windows).LoadDiffMergeToolConfig("bla", @"c:\some\path\to the tool\bla.exe");
+        string userSuppliedPath = Path.Join(Path.GetTempPath(), "some", "path", "to the tool", "bla.exe");
+        DiffMergeToolConfiguration config = CreateManager(DesktopPlatform.Windows).LoadDiffMergeToolConfig("bla", userSuppliedPath);
 
         config.Should().NotBeNull();
         config.ExeFileName.Should().Be("bla.exe");
-        config.Path.Should().Be("c:/some/path/to the tool/bla.exe");
+        config.Path.Should().Be(userSuppliedPath.ToPosixPath());
         config.DiffCommand.Should().BeEmpty();
         config.MergeCommand.Should().BeEmpty();
     }

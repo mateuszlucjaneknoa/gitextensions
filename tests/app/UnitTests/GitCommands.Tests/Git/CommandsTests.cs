@@ -23,6 +23,7 @@ public partial class CommandsTests
         yield return new TestCaseData("-c protocol.file.allow=always ", Commands.GetAllowFileConfig());
     }
 
+    [Platform(Include = "Win", Reason = "Uses Windows path syntax (drive letters, backslashes, UNC or WSL paths)")]
     [Test, TestCaseSource(nameof(AddSubmoduleTestCases))]
     public void AddSubmoduleCmd(string config, IEnumerable<GitConfigItem> configs)
     {
@@ -35,6 +36,7 @@ public partial class CommandsTests
         Commands.AddSubmodule("remote\\path", "local\\path", "branch", force: true, configs).Arguments.Should().Be($"{config}submodule add -f -b \"branch\" \"remote/path\" \"local/path\"");
     }
 
+    [Platform(Include = "Win", Reason = "Uses Windows path syntax (drive letters, backslashes, UNC or WSL paths)")]
     [Test]
     public void ApplyDiffPatchCmd()
     {
@@ -42,10 +44,10 @@ public partial class CommandsTests
         Commands.ApplyDiffPatch(true, "hello\\world.patch", PathUtil.ToPosixPath).Arguments.Should().Be("apply --ignore-whitespace \"hello/world.patch\"");
     }
 
-    [TestCase(false, false, "hello\\world.patch", "am --3way \"hello/world.patch\"")]
-    [TestCase(false, true, "hello\\world.patch", "am --3way --ignore-whitespace \"hello/world.patch\"")]
-    [TestCase(true, false, "hello\\world.patch", "am --3way --signoff \"hello/world.patch\"")]
-    [TestCase(true, true, "hello\\world.patch", "am --3way --signoff --ignore-whitespace \"hello/world.patch\"")]
+    [TestCase(false, false, "hello\\world.patch", "am --3way \"hello/world.patch\"", IncludePlatform = "Win")] // Windows only: backslash path separator
+    [TestCase(false, true, "hello\\world.patch", "am --3way --ignore-whitespace \"hello/world.patch\"", IncludePlatform = "Win")] // Windows only: backslash path separator
+    [TestCase(true, false, "hello\\world.patch", "am --3way --signoff \"hello/world.patch\"", IncludePlatform = "Win")] // Windows only: backslash path separator
+    [TestCase(true, true, "hello\\world.patch", "am --3way --signoff --ignore-whitespace \"hello/world.patch\"", IncludePlatform = "Win")] // Windows only: backslash path separator
     [TestCase(true, true, null, "am --3way --signoff --ignore-whitespace")]
     public void ApplyMailboxPatchCmd(bool signOff, bool ignoreWhitespace, string? patchFile, string expected)
     {
@@ -319,7 +321,7 @@ public partial class CommandsTests
     [TestCase(false, true, false, null, false, "\t", null, "merge --no-ff --squash --no-edit branch")]
     [TestCase(false, true, false, null, false, "\n", null, "merge --no-ff --squash --no-edit branch")]
     [TestCase(false, true, false, null, false, "foo", null, "merge --no-ff --squash -F \"foo\" --no-edit branch")]
-    [TestCase(false, true, false, null, false, "D:\\myrepo\\.git\\file", null, "merge --no-ff --squash -F \"D:/myrepo/.git/file\" --no-edit branch")]
+    [TestCase(false, true, false, null, false, "D:\\myrepo\\.git\\file", null, "merge --no-ff --squash -F \"D:/myrepo/.git/file\" --no-edit branch", IncludePlatform = "Win")] // Windows only: drive-letter path
 
     // log parameter
     [TestCase(true, true, false, null, false, null, -1, "merge --ff --squash --no-edit branch")]
@@ -371,6 +373,7 @@ public partial class CommandsTests
         Commands.Push("remote", "from-branch", "to-branch", ForcePushOptions.DoNotForce, track: false, recursiveSubmodules: 2).Arguments.Should().Be("push --recurse-submodules=on-demand --progress \"remote\" from-branch:refs/heads/to-branch");
     }
 
+    [Platform(Include = "Win", Reason = "Uses Windows path syntax (drive letters, backslashes, UNC or WSL paths)")]
     [Test]
     public void PushTagCmd()
     {

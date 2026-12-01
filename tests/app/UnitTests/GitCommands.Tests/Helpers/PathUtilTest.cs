@@ -23,7 +23,7 @@ public class PathUtilTest
     [TestCase('"', false)]
     [TestCase('<', false)]
     [TestCase('>', false)]
-    [TestCase('|', false)]
+    [TestCase('|', false, IncludePlatform = "Win")] // Windows only: '|' is an invalid path character only on Windows
     [TestCase('\0', false)]
     [TestCase('\t', false)]
     [TestCase('\n', false)]
@@ -95,6 +95,7 @@ public class PathUtilTest
         }
     }
 
+    [Platform(Include = "Win", Reason = "Uses Windows path syntax (drive letters, backslashes, UNC or WSL paths)")]
     [Test]
     public void ToWslPathTest()
     {
@@ -104,6 +105,7 @@ public class PathUtilTest
         "/var/tmp/".Should().Be(@"/var/tmp/".ToWslPath());
     }
 
+    [Platform(Include = "Win", Reason = "Uses Windows path syntax (drive letters, backslashes, UNC or WSL paths)")]
     [Test]
     public void ToCygwinPathTest()
     {
@@ -113,6 +115,7 @@ public class PathUtilTest
         "/var/tmp/".Should().Be(@"/var/tmp/".ToCygwinPath());
     }
 
+    [Platform(Include = "Win", Reason = "Uses Windows path syntax (drive letters, backslashes, UNC or WSL paths)")]
     [Test]
     public void ToMountPathTest()
     {
@@ -358,6 +361,7 @@ public class PathUtilTest
         PathUtil.GetWslDistro(path).Should().Be(expected);
     }
 
+    [Platform(Include = "Win", Reason = "Uses Windows path syntax (drive letters, backslashes, UNC or WSL paths)")]
     [TestCase(@"\\wsl$\Ubuntu\work\..\GitExtensions\", "", @"//wsl$/Ubuntu/work/../GitExtensions/")]
     [TestCase(@"C:\work\..\GitExtensions\", "", @"C:/work/../GitExtensions/")]
     [TestCase(@"work\..\GitExtensions\", "", @"work/../GitExtensions/")]
@@ -367,6 +371,7 @@ public class PathUtilTest
         PathUtil.GetWindowsPath(expected, wslDistro).Should().Be(path);
     }
 
+    [Platform(Include = "Win", Reason = "Uses Windows path syntax (drive letters, backslashes, UNC or WSL paths)")]
     [TestCase(@"\\Wsl$\Ubuntu\work\..\GitExtensions\", "Ubuntu", @"/work/../GitExtensions/")]
     [TestCase(@"\\wsl$\Ubuntu\work/../GitExtensions", "Ubuntu", @"/work/../GitExtensions")]
     [TestCase(@"\\wsl$\Ubuntu-20.04\work\..\GitExtensions\", "Ubuntu-20.04", @"/work/../GitExtensions/")]
@@ -377,6 +382,7 @@ public class PathUtilTest
         PathUtil.GetPathForGitExecution(path, wslDistro).Should().Be(expected);
     }
 
+    [Platform(Include = "Win", Reason = "Uses Windows path syntax (drive letters, backslashes, UNC or WSL paths)")]
     [TestCase(@"\\wsl$/Ubuntu/work/../GitExtensions", "Ubuntu", @"//wsl$/Ubuntu/work/../GitExtensions")]
     [TestCase(@"\\wsl$\Ubuntu-20.04\work\..\GitExtensions\", "Ubuntu", @"//wsl$/Ubuntu-20.04/work/../GitExtensions/")]
     public void GetPathForGitExecution_unexpected_usage(string? path, string wslDistro, string expected)
@@ -385,6 +391,7 @@ public class PathUtilTest
     }
 
     // Mostly opposite to GetRepoPath_wsl
+    [Platform(Include = "Win", Reason = "Uses Windows path syntax (drive letters, backslashes, UNC or WSL paths)")]
     [TestCase(@"\\wsl$\Ubuntu\work\..\GitExtensions\", "Ubuntu", @"/work/../GitExtensions/")]
     [TestCase(@"\\wsl$\Ubuntu\work\..\GitExtensions", "Ubuntu", @"/work/../GitExtensions")]
     [TestCase(@"\\wsl$\Ubuntu-20.04\work\..\GitExtensions\", "Ubuntu-20.04", @"/work/../GitExtensions/")]
@@ -423,6 +430,7 @@ public class PathUtilTest
         }
     }
 
+    [Platform(Include = "Win", Reason = "Uses Windows path syntax (drive letters, backslashes, UNC or WSL paths)")]
     [Test]
     public void GetDisplayPath()
     {
@@ -432,12 +440,12 @@ public class PathUtilTest
         PathUtil.GetDisplayPath("c:\\SomePath").Should().Be("c:\\SomePath");
     }
 
-    [TestCase("/foo/bar", new[] { "\\foo\\", "\\" })]
-    [TestCase("/foo/bar/", new[] { "\\foo\\", "\\" })]
-    [TestCase("/foo", new[] { "\\" })]
-    [TestCase("/foo/", new[] { "\\" })]
+    [TestCase("/foo/bar", new[] { "\\foo\\", "\\" }, IncludePlatform = "Win")] // Windows only: expects backslash separators
+    [TestCase("/foo/bar/", new[] { "\\foo\\", "\\" }, IncludePlatform = "Win")] // Windows only: expects backslash separators
+    [TestCase("/foo", new[] { "\\" }, IncludePlatform = "Win")] // Windows only: expects backslash separators
+    [TestCase("/foo/", new[] { "\\" }, IncludePlatform = "Win")] // Windows only: expects backslash separators
     [TestCase("/", new string[0])]
-    [TestCase("C:\\foo\\bar", new[] { "C:\\foo\\", "C:\\" })]
+    [TestCase("C:\\foo\\bar", new[] { "C:\\foo\\", "C:\\" }, IncludePlatform = "Win")] // Windows only: drive-letter path
     [TestCase("C:\\", new string[0])]
     public void FindAncestors(string? path, string[] expected)
     {
