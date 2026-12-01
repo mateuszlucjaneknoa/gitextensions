@@ -26,7 +26,7 @@ public class ReferenceRepository : IDisposable
     private readonly GitModuleTestHelper _moduleTestHelper;
 
     // We don't expect any failures so that we won't be switching to the main thread or showing messages
-    public static Control DummyOwner { get; } = new();
+    public static object DummyOwner { get; } = new();
 
     public GitModule Module => _moduleTestHelper.Module;
 

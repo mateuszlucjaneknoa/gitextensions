@@ -30,9 +30,6 @@ public static class ColorHelper
         return Color.FromArgb(color.A, r, g, b);
     }
 
-    public static void SetForeColorForBackColor(this Control control)
-        => control.ForeColor = control.ForeColor.AdaptForeColor(control.BackColor);
-
     public static Color GetTextColor(this Color backColor)
         => ThemeSettings.Theme.GetNonEmptyColor(KnownColor.WindowText).AdaptForeColor(backColor);
 
@@ -90,29 +87,6 @@ public static class ColorHelper
     /// <remarks>0.05 is subtle. 0.3 is quite strong.</remarks>
     public static Color MakeDarkerBy(this Color color, double amount) =>
         color.TransformHsl(l: l => l - amount);
-
-    public static void AdaptImageLightness(this ToolStripItem item) =>
-        item.Image = ((Bitmap?)item.Image)?.AdaptLightness();
-
-    public static void AdaptImageLightness(this ButtonBase button) =>
-        button.Image = ((Bitmap?)button.Image)?.AdaptLightness();
-
-    public static Bitmap AdaptLightness(this Bitmap original)
-    {
-        if (IsDefaultTheme)
-        {
-            return original;
-        }
-
-        // Not Bitmap.Clone(): that is a shallow GDI+ clone which inherits the lazy stream backing of
-        // its source. Icon.ToBitmap() returns a bitmap over a MemoryStream it has already disposed
-        // when the selected icon frame is PNG compressed, and locking the bits of such a clone fails
-        // with "A generic error occurred in GDI+.". The copy constructor rasterises eagerly into a
-        // fresh Format32bppArgb bitmap, which is the format the transformation asks for anyway.
-        Bitmap clone = new(original);
-        new LightnessCorrection(clone).Execute();
-        return clone;
-    }
 
     /// <summary>
     /// Transform the invariant color to be related to the known colors
@@ -280,7 +254,15 @@ public static class ColorHelper
     /// Note that the theme is parsed, so ThemeSettings.DefaultLight is another instance.
     /// </summary>
     /// <returns><see langword="true"/> if the theme is default; otherwise <see langword="false"/>.</returns>
-    private static bool IsDefaultTheme => ThemeSettings.Theme.Id == ThemeId.DefaultLight;
+    /// <summary>
+    ///  Gets whether the current theme is the default (light) theme, whose colors need no adaptation.
+    /// </summary>
+    public static bool IsDefaultTheme => ThemeSettings.Theme.Id == ThemeId.DefaultLight;
+
+    /// <summary>
+    ///  Gets whether the current theme is dark, judged by its panel background.
+    /// </summary>
+    internal static bool IsDarkTheme => ThemeSettings.Theme.IsDark;
 
     public static Color Lerp(Color colour, Color to, float amount)
     {

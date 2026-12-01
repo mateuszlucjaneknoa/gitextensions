@@ -1,5 +1,6 @@
 ﻿using GitCommands.Config;
 using GitCommands.Git;
+using GitCommands.Settings;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Configurations;
 using GitExtensions.Extensibility.Settings;
@@ -10,18 +11,36 @@ public sealed class DiffMergeToolConfigurationManager
 {
     private readonly Func<IConfigValueStore?> _getFileSettings;
     private readonly Func<string, IEnumerable<string?>, string> _findFileInFolders;
+    private readonly Func<string, string?> _findExecutable;
+    private readonly Func<string, bool> _fileExists;
+    private readonly DesktopPlatform _platform;
 
     public DiffMergeToolConfigurationManager(Func<IConfigValueStore?> getFileSettings)
         : this(getFileSettings, PathUtil.FindInFolders)
     {
-        _getFileSettings = getFileSettings;
     }
 
     internal DiffMergeToolConfigurationManager(Func<IConfigValueStore?> getFileSettings, Func<string, IEnumerable<string?>, string> findFileInFolders)
+        : this(getFileSettings, findFileInFolders, FindExecutableOnPath, File.Exists, SettingsDirectory.Current)
+    {
+    }
+
+    internal DiffMergeToolConfigurationManager(
+        Func<IConfigValueStore?> getFileSettings,
+        Func<string, IEnumerable<string?>, string> findFileInFolders,
+        Func<string, string?> findExecutable,
+        Func<string, bool> fileExists,
+        DesktopPlatform platform)
     {
         _getFileSettings = getFileSettings;
         _findFileInFolders = findFileInFolders;
+        _findExecutable = findExecutable;
+        _fileExists = fileExists;
+        _platform = platform;
     }
+
+    private static string? FindExecutableOnPath(string name)
+        => PathUtil.TryFindExecutable(name, out string? fullPath) ? fullPath : null;
 
     /// <summary>
     /// Gets the diff tool configured in the effective config under 'diff.guitool'.
@@ -142,14 +161,14 @@ public sealed class DiffMergeToolConfigurationManager
         DiffMergeTool? diffTool = RegisteredDiffMergeTools.Get(toolName);
         if (diffTool is null)
         {
-            string exeName = toolName + ".exe";
+            string exeName = _platform == DesktopPlatform.Windows ? toolName + ".exe" : toolName;
             if (!string.IsNullOrWhiteSpace(userSuppliedPath))
             {
                 fullPath = userSuppliedPath;
             }
             else
             {
-                PathUtil.TryFindFullPath(exeName, out fullPath);
+                fullPath = _findExecutable(exeName);
             }
 
             return new DiffMergeToolConfiguration(exeName, fullPath ?? string.Empty, null, null);
@@ -169,8 +188,7 @@ public sealed class DiffMergeToolConfigurationManager
             }
             else
             {
-                // look for executable in (default) search paths
-                fullPath = _findFileInFolders(diffTool.ExeFileName, diffTool.SearchPaths);
+                fullPath = FindToolExecutable(diffTool);
             }
         }
 
@@ -181,6 +199,31 @@ public sealed class DiffMergeToolConfigurationManager
         }
 
         return new DiffMergeToolConfiguration(diffTool.ExeFileName, fullPath, diffTool.DiffCommand, diffTool.MergeCommand);
+    }
+
+    /// <summary>
+    /// Looks for the tool in its default install folders (Windows), its app bundle (macOS) and on <c>PATH</c>.
+    /// </summary>
+    private string? FindToolExecutable(DiffMergeTool diffTool)
+    {
+        if (_platform == DesktopPlatform.Windows)
+        {
+            string fullPath = _findFileInFolders(diffTool.ExeFileName, diffTool.SearchPaths);
+            if (!string.IsNullOrWhiteSpace(fullPath))
+            {
+                return fullPath;
+            }
+        }
+        else if (_platform == DesktopPlatform.MacOS)
+        {
+            string? bundlePath = diffTool.MacOSExecutablePaths.FirstOrDefault(_fileExists);
+            if (bundlePath is not null)
+            {
+                return bundlePath;
+            }
+        }
+
+        return _findExecutable(diffTool.ExeFileName);
     }
 
     /// <summary>

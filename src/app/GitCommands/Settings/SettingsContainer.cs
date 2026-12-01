@@ -7,8 +7,6 @@ public class SettingsContainer<TLowerPriority, TCache> : SettingsSource
     where TLowerPriority : SettingsContainer<TLowerPriority, TCache>
     where TCache : SettingsCache
 {
-    private readonly ICredentialsManager _credentialsManager = new CredentialsManager();
-
     public TLowerPriority? LowerPriority { get; }
     public TCache SettingsCache { get; }
 
@@ -35,7 +33,6 @@ public class SettingsContainer<TLowerPriority, TCache> : SettingsSource
 
     public void Save()
     {
-        _credentialsManager.Save();
         SettingsCache.Save();
         LowerPriority?.Save();
     }

@@ -10,9 +10,9 @@ public interface IGitTagController
     /// Create the Tag depending on input parameter.
     /// </summary>
     /// <param name="args">tag creation arguments</param>
-    /// <param name="parentWindow">the UI window to act as the parent of the create tag dialog</param>
+    /// <param name="owner">the opaque owner window of the process dialog, provided by the front end</param>
     /// <returns>the true if the tag is created.</returns>
-    bool CreateTag(GitCreateTagArgs args, IWin32Window parentWindow);
+    Task<bool> CreateTagAsync(GitCreateTagArgs args, object? owner);
 }
 
 public class GitTagController : IGitTagController
@@ -35,12 +35,10 @@ public class GitTagController : IGitTagController
     /// Create the Tag depending on input parameter.
     /// </summary>
     /// <param name="args">tag creation arguments</param>
-    /// <param name="parentWindow">the UI window to act as the parent of the create tag dialog</param>
+    /// <param name="owner">the opaque owner window of the process dialog, provided by the front end</param>
     /// <returns>the true if the tag is created.</returns>
-    public bool CreateTag(GitCreateTagArgs args, IWin32Window parentWindow)
+    public async Task<bool> CreateTagAsync(GitCreateTagArgs args, object? owner)
     {
-        ArgumentNullException.ThrowIfNull(parentWindow);
-
         string? tagMessageFileName = null;
         if (args.Operation.CanProvideMessage())
         {
@@ -50,7 +48,7 @@ public class GitTagController : IGitTagController
 
         try
         {
-            return _uiCommands.StartCommandLineProcessDialog(parentWindow, Commands.CreateTag(args, tagMessageFileName, _uiCommands.Module.GetPathForGitExecution));
+            return await _uiCommands.StartCommandLineProcessDialogAsync(owner, Commands.CreateTag(args, tagMessageFileName, _uiCommands.Module.GetPathForGitExecution));
         }
         finally
         {

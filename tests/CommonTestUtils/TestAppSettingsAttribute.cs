@@ -7,20 +7,23 @@ namespace CommonTestUtils;
 [AttributeUsage(AttributeTargets.Assembly)]
 public sealed class TestAppSettingsAttribute : Attribute, ITestAction
 {
-    private readonly Semaphore _semaphore = new(initialCount: 1, maximumCount: 1, "GitExtensionsTestAssemblySerializer");
+    private const string LockFileName = "GitExtensionsTestAssemblySerializer.lock";
+    private static readonly TimeSpan _lockRetryDelay = TimeSpan.FromMilliseconds(100);
+
+    // A file lock serializes the test assemblies across processes. Named semaphores do not exist on Linux and macOS.
+    private FileStream? _lock;
 
     public ActionTargets Targets => ActionTargets.Suite;
 
     public void BeforeTest(ITest test)
     {
-        _semaphore.WaitOne();
+        _lock = AcquireLock();
 
-        // A test host may run under the shared dotnet runtime rather than a native testhost.exe apphost (e.g. on the
-        // arm64 CI runner, which has no native testhost.exe). In that case Application.ExecutablePath — and therefore
-        // AppSettings.GetGitExtensionsDirectory() — points at the dotnet install directory instead of the test output,
-        // so app-relative content such as the Themes folder cannot be found and theme loading throws (and, worse, pops
-        // a modal error dialog that hangs the headless run). Pin the path to the test's own directory so it resolves.
-        AppSettings.GetTestAccessor().ApplicationExecutablePath = Path.Combine(AppContext.BaseDirectory, "GitExtensions.exe");
+        // A test host usually runs under the shared dotnet runtime rather than a native testhost apphost. Then the
+        // process path - and therefore AppSettings.GetGitExtensionsDirectory() - points at the dotnet install directory
+        // instead of the test output, so app-relative content such as the Themes folder cannot be found.
+        // Pin the path to the test's own directory so it resolves.
+        AppSettings.GetTestAccessor().ApplicationExecutablePath = Path.Combine(AppContext.BaseDirectory, "GitExtensions");
 
         File.Delete(AppSettings.SettingsContainer.SettingsCache.SettingsFilePath);
         AppSettings.SettingsContainer.SettingsCache.Load();
@@ -36,6 +39,24 @@ public sealed class TestAppSettingsAttribute : Attribute, ITestAction
     {
         AppSettings.SettingsContainer.SettingsCache.Dispose();
 
-        _semaphore.Release();
+        _lock?.Dispose();
+        _lock = null;
+    }
+
+    private static FileStream AcquireLock()
+    {
+        string path = Path.Join(Path.GetTempPath(), LockFileName);
+        while (true)
+        {
+            try
+            {
+                return new FileStream(path, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None, bufferSize: 1, FileOptions.DeleteOnClose);
+            }
+            catch (IOException)
+            {
+                // Another test assembly holds the lock.
+                Thread.Sleep(_lockRetryDelay);
+            }
+        }
     }
 }

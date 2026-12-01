@@ -68,10 +68,11 @@ public class GitVersion : IComparable<GitVersion>, IGitVersion
                 gitVersion = new GitVersion(output);
                 _current[gitIdentifiable] = gitVersion;
 
-                if (gitVersion < LastVersionWithoutKnownLimitations)
+                if (!gitVersion.IsSupported)
                 {
-                    // Report the last supported version rather than the last version without known issues
-                    MessageBoxes.ShowError(owner: null, $"{gitVersion} is lower than {LastSupportedVersion}. Some commands can fail.", "Unsupported Git version");
+                    // Report the last supported version rather than the last version without known issues.
+                    // GitCommands shows no UI: the front end checks IsSupported and warns the user.
+                    Trace.WriteLine($"{gitVersion} is lower than {LastSupportedVersion}. Some commands can fail.");
                 }
             }
             catch (Exception exception)
@@ -149,6 +150,9 @@ public class GitVersion : IComparable<GitVersion>, IGitVersion
     }
 
     public bool IsUnknown => this == _unknown;
+
+    /// <inheritdoc/>
+    public bool IsSupported => IsUnknown || this >= LastVersionWithoutKnownLimitations;
 
     public bool SupportAmendCommits => this >= _v2_32_0;
     public bool SupportGuiMergeTool => this >= _v2_20_0;

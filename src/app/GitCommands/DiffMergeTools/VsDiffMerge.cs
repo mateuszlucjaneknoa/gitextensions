@@ -1,3 +1,4 @@
+﻿using GitCommands.Settings;
 using Microsoft.Win32;
 
 namespace GitCommands.DiffMergeTools;
@@ -11,6 +12,9 @@ internal sealed class VsDiffMerge : DiffMergeTool
 
     /// <inheritdoc />
     public override string ExeFileName => ExeName;
+
+    /// <inheritdoc />
+    public override bool IsSupportedOn(DesktopPlatform platform) => platform == DesktopPlatform.Windows;
 
     /// <inheritdoc />
     public override string Name => "vsdiffmerge";

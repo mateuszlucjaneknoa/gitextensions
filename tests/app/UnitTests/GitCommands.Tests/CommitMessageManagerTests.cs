@@ -30,7 +30,6 @@ public class CommitMessageManagerTests
     private CommitMessageManager _manager = null!;
 
     // We don't expect any failures so that we won't be switching to the main thread or showing messages
-    private readonly Control _owner = ReferenceRepository.DummyOwner;
 
     public CommitMessageManagerTests()
     {
@@ -64,7 +63,7 @@ public class CommitMessageManagerTests
         _fileSystem.Directory.Returns(_directory);
         _fileSystem.Path.Returns(path);
 
-        _manager = new CommitMessageManager(_owner, _workingDirGitDir, _encoding, _fileSystem, overriddenCommitMessage: null);
+        _manager = new CommitMessageManager(_workingDirGitDir, _encoding, _fileSystem, overriddenCommitMessage: null);
     }
 
     [TearDown]
@@ -77,13 +76,13 @@ public class CommitMessageManagerTests
 
     public void SetupExtra(string overriddenCommitMessage)
     {
-        _manager = new CommitMessageManager(_owner, _workingDirGitDir, _encoding, _fileSystem, overriddenCommitMessage);
+        _manager = new CommitMessageManager(_workingDirGitDir, _encoding, _fileSystem, overriddenCommitMessage);
     }
 
     [TestCase(null)]
     public void Constructor_should_throw(string? workingDirGitDir)
     {
-        ((Action)(() => new CommitMessageManager(_owner, workingDirGitDir!, _encoding))).Should().Throw<ArgumentNullException>();
+        ((Action)(() => new CommitMessageManager(workingDirGitDir!, _encoding))).Should().Throw<ArgumentNullException>();
     }
 
     [TestCase("")]
@@ -91,7 +90,7 @@ public class CommitMessageManagerTests
     [TestCase("::")]
     public void Constructor_should_not_throw(string? workingDirGitDir)
     {
-        new CommitMessageManager(_owner, workingDirGitDir!, _encoding).Should().NotBeNull();
+        new CommitMessageManager(workingDirGitDir!, _encoding).Should().NotBeNull();
     }
 
     [Test]
@@ -458,5 +457,29 @@ public class CommitMessageManagerTests
                 yield return new TestCaseData(["1\n2\n3\n4\n5\n\n7\n\n\n10\n", false, true, "1" + NL + NL + "2" + NL + "3" + NL + "4" + NL + "5" + NL + NL + "7" + NL + NL + NL + "10" + NL + NL]);
             }
         }
+    }
+
+    [Test]
+    public async Task GetMergeOrCommitMessageAsync_should_throw_CommitMessageFileException_if_the_file_cannot_be_read()
+    {
+        _file.Exists(_commitMessagePath).Returns(true);
+        _file.ReadAllTextAsync(_commitMessagePath, _encoding, cancellationToken: default).Returns<string>(_ => throw new IOException("locked"));
+
+        Func<Task> action = () => _manager.GetMergeOrCommitMessageAsync();
+
+        (await action.Should().ThrowAsync<CommitMessageFileException>())
+            .Which.Title.Should().Be("Cannot read commit message");
+    }
+
+    [Test]
+    public async Task SetMergeOrCommitMessageAsync_should_throw_CommitMessageFileException_if_the_file_cannot_be_written()
+    {
+        _directory.Exists(Arg.Any<string>()).Returns(true);
+        _file.WriteAllTextAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<Encoding>(), Arg.Any<CancellationToken>()).Returns<Task>(_ => throw new UnauthorizedAccessException("read-only"));
+
+        Func<Task> action = () => _manager.SetMergeOrCommitMessageAsync("message");
+
+        (await action.Should().ThrowAsync<CommitMessageFileException>())
+            .Which.InnerException.Should().BeOfType<UnauthorizedAccessException>();
     }
 }

@@ -1,4 +1,4 @@
-using System.Buffers;
+﻿using System.Buffers;
 using System.Text;
 using System.Text.RegularExpressions;
 using GitExtensions.Extensibility.Configurations;
@@ -63,16 +63,14 @@ public class ConfigFile : IConfigFile
         Save(FileName);
     }
 
+    /// <summary>
+    ///  Writes the configuration to <paramref name="fileName"/>.
+    /// </summary>
+    /// <exception cref="IOException">The file cannot be written. GitCommands shows no UI: the caller reports it.</exception>
+    /// <exception cref="UnauthorizedAccessException">The file cannot be written.</exception>
     public void Save(string fileName)
     {
-        try
-        {
-            FileInfoExtensions.MakeFileTemporaryWritable(fileName, file => File.WriteAllText(file, GetAsString(), GetEncoding()));
-        }
-        catch (Exception ex)
-        {
-            ExceptionUtils.ShowException(ex, false);
-        }
+        FileInfoExtensions.MakeFileTemporaryWritable(fileName, file => File.WriteAllText(file, GetAsString(), GetEncoding()));
     }
 
     public string GetAsString()

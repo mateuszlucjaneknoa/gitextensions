@@ -13,7 +13,6 @@ using GitExtensions.Extensibility.Settings;
 using GitExtUtils.GitUI.Theming;
 using GitUIPluginInterfaces;
 using Microsoft;
-using Microsoft.Win32;
 
 namespace GitCommands;
 
@@ -21,16 +20,25 @@ public static partial class AppSettings
 {
     // semi-constants
     public static Version AppVersion => Assembly.GetCallingAssembly().GetName().Version!;
-    public static string ProductVersion => Application.ProductVersion;
+    public static string ProductVersion
+        => typeof(AppSettings).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion
+            ?? AppVersion.ToString();
     public static readonly string ApplicationName = "Git Extensions";
     public static readonly string ApplicationId = ApplicationName.Replace(" ", "");
     public static readonly string SettingsFileName = ApplicationId + ".settings";
     public static readonly string UserPluginsDirectoryName = "UserPlugins";
-    private static string _applicationExecutablePath = Application.ExecutablePath;
+    private static string _applicationExecutablePath = Environment.ProcessPath ?? string.Empty;
+    private const string PortableMarkerFileName = "GitExtensions.portable";
     private static string? _documentationBaseUrl;
 
     public static Lazy<string?> ApplicationDataPath { get; private set; }
     public static readonly Lazy<string?> LocalApplicationDataPath;
+
+    /// <summary>
+    ///  Gets the folder for caches that may be deleted at any time, such as avatars
+    ///  (<c>~/.cache/gitextensions</c>, <c>~/Library/Caches/GitExtensions</c>).
+    /// </summary>
+    public static readonly Lazy<string?> CacheDirectoryPath;
     public static string SettingsFilePath => Path.Join(ApplicationDataPath.Value!, SettingsFileName);
     public static string UserPluginsPath => Path.Join(LocalApplicationDataPath.Value!, UserPluginsDirectoryName);
 
@@ -50,43 +58,50 @@ public static partial class AppSettings
         {
             if (IsPortable())
             {
-                return GetGitExtensionsDirectory();
+                return PortableDirectory;
             }
 
-            // Make ApplicationDataPath version independent
-            return Application.UserAppDataPath.Replace(Application.ProductVersion, string.Empty)
-                                              .Replace(ApplicationName, ApplicationId); // 'GitExtensions' has been changed to 'Git Extensions' in v3.0
+            return EnsureDirectory(SettingsDirectory.ResolveSettings(SettingsDirectory.Current, GetFolderPath));
         });
 
         LocalApplicationDataPath = new Lazy<string?>(() =>
         {
             if (IsPortable())
             {
-                return GetGitExtensionsDirectory();
+                return PortableDirectory;
             }
 
-            string path = Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), ApplicationId);
-            if (!Directory.Exists(path))
-            {
-                Directory.CreateDirectory(path);
-            }
-
-            return path;
+            return EnsureDirectory(SettingsDirectory.ResolveLocalData(SettingsDirectory.Current, GetFolderPath));
         });
 
-        bool newFile = CreateEmptySettingsFileIfMissing();
+        CacheDirectoryPath = new Lazy<string?>(() =>
+        {
+            if (IsPortable())
+            {
+                return Path.Join(PortableDirectory, "Cache");
+            }
+
+            return EnsureDirectory(SettingsDirectory.ResolveCache(SettingsDirectory.Current, GetFolderPath, Environment.GetEnvironmentVariable));
+        });
+
+        CreateEmptySettingsFileIfMissing();
 
         SettingsContainer = new DistributedSettings(lowerPriority: null, GitExtSettingsCache.FromCache(SettingsFilePath), SettingLevel.Unknown);
-
-        if (newFile || !File.Exists(SettingsFilePath))
-        {
-            ImportFromRegistry();
-        }
 
         MigrateAvatarSettings();
         MigrateSshSettings();
 
         return;
+
+        // DoNotVerify: without it .NET returns an empty string for a folder that does not exist yet (a fresh ~/.config).
+        static string GetFolderPath(Environment.SpecialFolder folder)
+            => Environment.GetFolderPath(folder, Environment.SpecialFolderOption.DoNotVerify);
+
+        static string EnsureDirectory(string path)
+        {
+            Directory.CreateDirectory(path);
+            return path;
+        }
 
         static bool CreateEmptySettingsFileIfMissing()
         {
@@ -204,13 +219,7 @@ public static partial class AppSettings
             return GetGitExtensionsDirectory();
         }
 
-        string dir = ReadStringRegValue("InstallDir", string.Empty);
-        if (string.IsNullOrEmpty(dir))
-        {
-            return GetGitExtensionsDirectory();
-        }
-
-        return dir;
+        return GetGitExtensionsDirectory();
     }
 
     public static string? GetResourceDir()
@@ -233,93 +242,41 @@ public static partial class AppSettings
         return GetInstallDir();
     }
 
-    // for repair only
-    public static void SetInstallDir(string dir)
-    {
-        WriteStringRegValue("InstallDir", dir);
-    }
-
-    #region Registry helpers
-
-    private static bool ReadBoolRegKey(string key, bool defaultValue)
-    {
-        object? obj = VersionIndependentRegKey.GetValue(key);
-        if (obj is not string)
-        {
-            obj = null;
-        }
-
-        if (obj is null)
-        {
-            return defaultValue;
-        }
-
-        return ((string)obj).Equals("true", StringComparison.CurrentCultureIgnoreCase);
-    }
-
-    private static void WriteBoolRegKey(string key, bool value)
-    {
-        VersionIndependentRegKey.SetValue(key, value ? "true" : "false");
-    }
-
-    [return: NotNullIfNotNull(nameof(defaultValue))]
-    private static string? ReadStringRegValue(string key, string? defaultValue)
-    {
-        return (string?)VersionIndependentRegKey.GetValue(key, defaultValue);
-    }
-
-    private static void WriteStringRegValue(string key, string value)
-    {
-        VersionIndependentRegKey.SetValue(key, value);
-    }
-
-    #endregion
-
     public static bool CheckSettings
     {
-        get => ReadBoolRegKey("CheckSettings", true);
-        set => WriteBoolRegKey("CheckSettings", value);
+        get => GetBool("CheckSettings", true);
+        set => SetBool("CheckSettings", value);
     }
 
     public static string CascadeShellMenuItems
     {
-        get => ReadStringRegValue("CascadeShellMenuItems", "110111000111111111");
-        set => WriteStringRegValue("CascadeShellMenuItems", value);
+        get => GetString("CascadeShellMenuItems", "110111000111111111");
+        set => SetString("CascadeShellMenuItems", value);
     }
 
     public static string SshPath
     {
-        get => ReadStringRegValue("gitssh", "");
-        set => WriteStringRegValue("gitssh", value);
+        get => GetString("gitssh", "");
+        set => SetString("gitssh", value);
     }
 
     public static bool AlwaysShowAllCommands
     {
-        get => ReadBoolRegKey("AlwaysShowAllCommands", false);
-        set => WriteBoolRegKey("AlwaysShowAllCommands", value);
+        get => GetBool("AlwaysShowAllCommands", false);
+        set => SetBool("AlwaysShowAllCommands", value);
     }
 
     public static bool ShowCurrentBranchInVisualStudio
     {
         // This setting MUST be set to false by default, otherwise it will not work in Visual Studio without
         // other changes in the Visual Studio plugin itself.
-        get => ReadBoolRegKey("ShowCurrentBranchInVS", true);
-        set => WriteBoolRegKey("ShowCurrentBranchInVS", value);
+        get => GetBool("ShowCurrentBranchInVS", true);
+        set => SetBool("ShowCurrentBranchInVS", value);
     }
 
     public static string GitCommandValue
     {
-        get
-        {
-            if (IsPortable())
-            {
-                return GetString("gitcommand", "");
-            }
-            else
-            {
-                return ReadStringRegValue("gitcommand", "");
-            }
-        }
+        get => GetString("gitcommand", "");
         set
         {
             if (GitCommandValue == value)
@@ -327,14 +284,7 @@ public static partial class AppSettings
                 return;
             }
 
-            if (IsPortable())
-            {
-                SetString("gitcommand", value);
-            }
-            else
-            {
-                WriteStringRegValue("gitcommand", value);
-            }
+            SetString("gitcommand", value);
 
             GitVersion.ResetVersion();
         }
@@ -1267,7 +1217,7 @@ public static partial class AppSettings
 
     public static string Plink
     {
-        get => GetString("plink", Environment.GetEnvironmentVariable("GITEXT_PLINK") ?? ReadStringRegValue("plink", ""));
+        get => GetString("plink", Environment.GetEnvironmentVariable("GITEXT_PLINK") ?? "");
         set
         {
             if (value != Environment.GetEnvironmentVariable("GITEXT_PLINK"))
@@ -1279,7 +1229,7 @@ public static partial class AppSettings
 
     public static string Puttygen
     {
-        get => GetString("puttygen", Environment.GetEnvironmentVariable("GITEXT_PUTTYGEN") ?? ReadStringRegValue("puttygen", ""));
+        get => GetString("puttygen", Environment.GetEnvironmentVariable("GITEXT_PUTTYGEN") ?? "");
         set
         {
             if (value != Environment.GetEnvironmentVariable("GITEXT_PUTTYGEN"))
@@ -1292,7 +1242,7 @@ public static partial class AppSettings
     /// <summary>Gets the path to Pageant (SSH auth agent).</summary>
     public static string Pageant
     {
-        get => GetString("pageant", Environment.GetEnvironmentVariable("GITEXT_PAGEANT") ?? ReadStringRegValue("pageant", ""));
+        get => GetString("pageant", Environment.GetEnvironmentVariable("GITEXT_PAGEANT") ?? "");
         set
         {
             if (value != Environment.GetEnvironmentVariable("GITEXT_PAGEANT"))
@@ -1349,40 +1299,29 @@ public static partial class AppSettings
 
     #region Fonts
 
-    public static Font FixedWidthFont
+    // A font that is not set is null: the front end then uses the platform's monospace or UI font (D20/D50).
+    public static FontDescriptor? FixedWidthFont
     {
-        get => GetFont("difffont", new Font("Consolas", 10));
+        get => GetFont("difffont", null);
         set => SetFont("difffont", value);
     }
 
-    public static Font CommitFont
+    public static FontDescriptor? CommitFont
     {
-        get => GetFont("commitfont", SystemFonts.MessageBoxFont!);
+        get => GetFont("commitfont", null);
         set => SetFont("commitfont", value);
     }
 
-    public static Font MonospaceFont
+    public static FontDescriptor? MonospaceFont
     {
-        get => GetFont("monospacefont", new Font("Consolas", 9));
+        get => GetFont("monospacefont", null);
         set => SetFont("monospacefont", value);
     }
 
-    public static Font Font
+    public static FontDescriptor? Font
     {
-        get => GetFont("font", SystemFonts.MessageBoxFont!);
+        get => GetFont("font", null);
         set => SetFont("font", value);
-    }
-
-    public static Font? ConEmuConsoleFont
-    {
-        get => GetFont("conemuconsolefont", null);
-        set => SetFont("conemuconsolefont", value);
-    }
-
-    public static bool ShowEolMarkerAsGlyph
-    {
-        get => GetBool("ShowEolMarkerAsGlyph", false);
-        set => SetBool("ShowEolMarkerAsGlyph", value);
     }
 
     #endregion
@@ -1472,12 +1411,11 @@ public static partial class AppSettings
         {
             SettingsContainer.LockedAction(() =>
             {
-                // prepend "Global\" in order to be safe in preparation for non-Windows OS, too
-                _globalMutex ??= new Mutex(initiallyOwned: false, name: @$"Global\Mutex{SettingsFilePath.ToPosixPath()}");
+                _globalMutex ??= new Mutex(initiallyOwned: false, name: GetSettingsMutexName(SettingsFilePath));
 
+                _globalMutex.WaitOne();
                 try
                 {
-                    _globalMutex.WaitOne();
                     SettingsContainer.Save();
                 }
                 finally
@@ -1491,6 +1429,17 @@ public static partial class AppSettings
         catch
         {
         }
+    }
+
+    /// <summary>
+    ///  Returns the name of the machine-wide mutex that guards the settings file at <paramref name="settingsFilePath"/>.
+    ///  The path is hashed, because a mutex name must not contain <c>/</c> or <c>\</c> after the <c>Global\</c> prefix
+    ///  (on Unix such a name throws, and settings were never saved).
+    /// </summary>
+    internal static string GetSettingsMutexName(string settingsFilePath)
+    {
+        byte[] hash = System.Security.Cryptography.SHA256.HashData(Encoding.UTF8.GetBytes(Path.GetFullPath(settingsFilePath)));
+        return $@"Global\GitExtensions-settings-{Convert.ToHexStringLower(hash)}";
     }
 
     public static void LoadSettings()
@@ -1690,27 +1639,21 @@ public static partial class AppSettings
         set => SetEnum("DiffListSortType", value);
     }
 
+#if DEBUG
+    // The app's entry points, test hosts, and the translation tool.
+    private static readonly string[] _expectedExecutableNames =
+        ["GitExtensions", "GitExtensions.Avalonia", "testhost", "testhost.x86", "ReSharperTestRunner", "dotnet", "TranslationApp"];
+#endif
+
     public static string GetGitExtensionsFullPath()
     {
 #if DEBUG
         if (!IsDesignMode)
         {
-            bool isExpectedExe =
+            string exeName = Path.GetFileNameWithoutExtension(_applicationExecutablePath);
+            bool isExpectedExe = _expectedExecutableNames.Contains(exeName, StringComparer.OrdinalIgnoreCase);
 
-                // The app's entry point is GitExtensions.exe
-                _applicationExecutablePath.EndsWith("GitExtensions.exe", StringComparison.InvariantCultureIgnoreCase) ||
-
-                // Tests are run by testhost.exe
-                _applicationExecutablePath.EndsWith("testhost.exe", StringComparison.InvariantCultureIgnoreCase) ||
-                _applicationExecutablePath.EndsWith("testhost.x86.exe", StringComparison.InvariantCultureIgnoreCase) ||
-
-                _applicationExecutablePath.EndsWith("ReSharperTestRunner.exe", StringComparison.InvariantCultureIgnoreCase) ||
-                _applicationExecutablePath.EndsWith("dotnet.exe", StringComparison.InvariantCultureIgnoreCase) ||
-
-                // Translations
-                _applicationExecutablePath.EndsWith("TranslationApp.exe", StringComparison.InvariantCultureIgnoreCase);
-
-            DebugHelpers.Assert(isExpectedExe, $"{_applicationExecutablePath} must point to GitExtensions.exe");
+            DebugHelpers.Assert(isExpectedExe, $"{_applicationExecutablePath} must point to the Git Extensions executable");
         }
 #endif
 
@@ -1720,22 +1663,6 @@ public static partial class AppSettings
     public static string? GetGitExtensionsDirectory()
     {
         return Path.GetDirectoryName(GetGitExtensionsFullPath());
-    }
-
-    private static RegistryKey? _versionIndependentRegKey;
-
-    private static RegistryKey VersionIndependentRegKey
-    {
-        get
-        {
-            if (_versionIndependentRegKey is null)
-            {
-                _versionIndependentRegKey = Registry.CurrentUser.CreateSubKey("Software\\GitExtensions", RegistryKeyPermissionCheck.ReadWriteSubTree);
-                Validates.NotNull(_versionIndependentRegKey);
-            }
-
-            return _versionIndependentRegKey;
-        }
     }
 
     public static bool RepoObjectsTreeShowBranches
@@ -1897,9 +1824,16 @@ public static partial class AppSettings
         set => SetBool("Log.CaptureCallStacks", value);
     }
 
-    // There is a bug in .NET/.NET Designer that fails to execute Properties.Settings.Default call.
-    // Return false whilst we're in the designer.
-    public static bool IsPortable() => !IsDesignMode && Properties.Settings.Default.IsPortable;
+    /// <summary>
+    ///  Gets whether this is a portable installation: a file named <c>GitExtensions.portable</c> in the
+    ///  application folder keeps settings, data and caches in that folder (test projects use this too).
+    /// </summary>
+    public static bool IsPortable() => !IsDesignMode && File.Exists(Path.Join(PortableDirectory, PortableMarkerFileName));
+
+    /// <summary>
+    ///  Gets the folder of the application's assemblies, which holds the settings of a portable installation.
+    /// </summary>
+    private static string PortableDirectory => AppContext.BaseDirectory;
 
     // Currently not configurable in UI (Set manually in settings file)
     public static bool WriteErrorLog
@@ -1916,31 +1850,6 @@ public static partial class AppSettings
     public static bool GitAsyncWhenMinimized
     {
         get => GetBool("GitAsyncWhenMinimized", false);
-    }
-
-    private static IEnumerable<(string name, string? value)> GetSettingsFromRegistry()
-    {
-        RegistryKey? oldSettings = VersionIndependentRegKey.OpenSubKey("GitExtensions");
-
-        if (oldSettings is null)
-        {
-            yield break;
-        }
-
-        foreach (string name in oldSettings.GetValueNames())
-        {
-            object? value = oldSettings.GetValue(name, null);
-
-            if (value is not null)
-            {
-                yield return (name, value.ToString());
-            }
-        }
-    }
-
-    private static void ImportFromRegistry()
-    {
-        SettingsContainer.SettingsCache.Import(GetSettingsFromRegistry());
     }
 
     #region Save in settings file
@@ -1970,8 +1879,8 @@ public static partial class AppSettings
 
     // Font
     [return: NotNullIfNotNull("defaultValue")]
-    public static Font? GetFont(string name, Font? defaultValue) => SettingsContainer.GetFont(name, defaultValue);
-    public static void SetFont(string name, Font? value) => SettingsContainer.SetFont(name, value);
+    public static FontDescriptor? GetFont(string name, FontDescriptor? defaultValue) => SettingsContainer.GetFont(name, defaultValue);
+    public static void SetFont(string name, FontDescriptor? value) => SettingsContainer.SetFont(name, value);
 
     [Obsolete("AppSettings is no longer responsible for colors, ThemeModule is. Only used by ThemeMigration.")]
     public static Color GetColor(AppColor name)

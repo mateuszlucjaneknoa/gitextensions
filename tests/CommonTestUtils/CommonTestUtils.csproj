@@ -28,6 +28,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- Portable mode keeps the test hosts' settings in their output folders instead of the user's settings folder -->
+    <None Include="GitExtensions.portable" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
     <!-- This project takes depedency on nUnit that adds the TestContainer capability importing NUnit.props, but this is not a test project -->
     <ProjectCapability Remove="TestContainer" />
   </ItemGroup>

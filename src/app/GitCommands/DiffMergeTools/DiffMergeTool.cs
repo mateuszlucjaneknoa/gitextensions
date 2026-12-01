@@ -1,4 +1,6 @@
-﻿namespace GitCommands.DiffMergeTools;
+﻿using GitCommands.Settings;
+
+namespace GitCommands.DiffMergeTools;
 
 /// <summary>
 /// A base class for diff/merge tool configurations.
@@ -47,4 +49,16 @@ internal abstract class DiffMergeTool
     /// These location will be used to help the user to automatically locate the tool.
     /// </summary>
     public abstract IEnumerable<string> SearchPaths { get; }
+
+    /// <summary>
+    /// Gets the full paths of the executable inside the tool's macOS application bundle, if it has one.
+    /// They are tried before <c>PATH</c> on macOS, because app bundles are usually not on <c>PATH</c>.
+    /// </summary>
+    public virtual IEnumerable<string> MacOSExecutablePaths => [];
+
+    /// <summary>
+    /// Returns whether the tool exists on <paramref name="platform"/>.
+    /// Default: <see langword="true"/>.
+    /// </summary>
+    public virtual bool IsSupportedOn(DesktopPlatform platform) => true;
 }

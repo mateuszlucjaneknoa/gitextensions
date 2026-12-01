@@ -1,3 +1,5 @@
+﻿using GitCommands.Settings;
+
 namespace GitCommands.DiffMergeTools;
 
 internal class TortoiseGitMerge : DiffMergeTool
@@ -10,6 +12,9 @@ internal class TortoiseGitMerge : DiffMergeTool
 
     /// <inheritdoc />
     public override string MergeCommand => "-base:\"$BASE\" -mine:\"$LOCAL\" -theirs:\"$REMOTE\" -merged:\"$MERGED\"";
+
+    /// <inheritdoc />
+    public override bool IsSupportedOn(DesktopPlatform platform) => platform == DesktopPlatform.Windows;
 
     /// <inheritdoc />
     public override string Name => "tortoisemerge";

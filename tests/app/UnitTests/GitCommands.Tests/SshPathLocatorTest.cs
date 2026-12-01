@@ -22,7 +22,7 @@ public class SshPathLocatorTest
     public void GetSshFromGitDir_should_return_null_if_invalid_gitgir(string? gitdir)
     {
         SshPathLocator sshPathLocator = new(_fileSystem);
-        sshPathLocator.GetSshFromGitDir(gitdir!).Should().BeNull();
+        sshPathLocator.GetSshFromGitDir(gitdir!, isWindows: true).Should().BeNull();
     }
 
     [Test]
@@ -33,7 +33,7 @@ public class SshPathLocatorTest
         directoryBase.GetParent(path).Throws<Exception>();
         _fileSystem.Directory.Returns(directoryBase);
         SshPathLocator sshPathLocator = new(_fileSystem);
-        sshPathLocator.GetSshFromGitDir(path).Should().BeNull();
+        sshPathLocator.GetSshFromGitDir(path, isWindows: true).Should().BeNull();
     }
 
     [Test]
@@ -41,7 +41,16 @@ public class SshPathLocatorTest
     {
         string path = SetUpFileSystemWithSshExePathsAs();
         SshPathLocator sshPathLocator = new(_fileSystem);
-        sshPathLocator.GetSshFromGitDir(path).Should().BeNull();
+        sshPathLocator.GetSshFromGitDir(path, isWindows: true).Should().BeNull();
+    }
+
+    [Test]
+    public void GetSshFromGitDir_should_return_null_outside_Windows_where_ssh_is_on_PATH()
+    {
+        string path = SetUpFileSystemWithSshExePathsAs(@"C:\ssh.exe");
+        SshPathLocator sshPathLocator = new(_fileSystem);
+        sshPathLocator.GetSshFromGitDir(path, isWindows: false).Should().BeNull();
+        _fileSystem.Directory.DidNotReceiveWithAnyArgs().EnumerateFiles(default!, default!, default(SearchOption));
     }
 
     [Theory]
@@ -50,7 +59,7 @@ public class SshPathLocatorTest
         const string sshExe = @"C:\someotherdir\ssh.exe";
         string path = SetUpFileSystemWithSshExePathsAs(sshExe);
         SshPathLocator sshPathLocator = new(_fileSystem);
-        sshPathLocator.GetSshFromGitDir(@"C:\someotherdir" + (withTrailingSeparator ? @"\" : "")).Should().BeNull();
+        sshPathLocator.GetSshFromGitDir(@"C:\someotherdir" + (withTrailingSeparator ? @"\" : ""), isWindows: true).Should().BeNull();
     }
 
     private string SetUpFileSystemWithSshExePathsAs(params string[] sshExePaths)

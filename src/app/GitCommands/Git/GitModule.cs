@@ -3779,7 +3779,12 @@ public sealed partial class GitModule : IGitModule
             Process[] processes = Process.GetProcessesByName("git");
 
             // A process whose command line cannot be read is considered a running git command.
-            bool running = processes.Any(p => !IsGitFsMonitorDaemon(p.TryGetCommandLine()));
+            bool running = false;
+            foreach (Process process in processes)
+            {
+                running |= !IsGitFsMonitorDaemon(process.TryGetCommandLine());
+            }
+
             foreach (Process p in processes)
             {
                 p.Dispose();

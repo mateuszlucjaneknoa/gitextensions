@@ -1,4 +1,4 @@
-namespace GitCommands.DiffMergeTools;
+﻿namespace GitCommands.DiffMergeTools;
 
 internal sealed class Meld : DiffMergeTool
 {
@@ -7,6 +7,9 @@ internal sealed class Meld : DiffMergeTool
 
     /// <inheritdoc />
     public override string MergeCommand => "\"$LOCAL\" \"$BASE\" \"$REMOTE\" --output \"$MERGED\"";
+
+    /// <inheritdoc />
+    public override IEnumerable<string> MacOSExecutablePaths => ["/Applications/Meld.app/Contents/MacOS/Meld"];
 
     /// <inheritdoc />
     public override string Name => "meld";

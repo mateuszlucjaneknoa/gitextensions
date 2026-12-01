@@ -1,4 +1,5 @@
-﻿using GitCommands.Utils;
+﻿using System.Runtime.Serialization;
+using GitCommands.Utils;
 
 namespace GitCommands;
 
@@ -6,10 +7,16 @@ public sealed class CommitTemplateItem
 {
     public string Name { get; set; }
     public string Text { get; set; }
-    public Image? Icon { get; set; }
+
+    /// <summary>
+    ///  Gets or sets the PNG-encoded icon of a template registered by a plugin. It is not saved with the user's templates.
+    /// </summary>
+    [IgnoreDataMember]
+    public ReadOnlyMemory<byte>? Icon { get; set; }
+
     public bool IsRegex { get; set; }
 
-    public CommitTemplateItem(string name, string text, Image? icon, bool isRegex)
+    public CommitTemplateItem(string name, string text, ReadOnlyMemory<byte>? icon, bool isRegex)
     {
         Name = name;
         Text = text;

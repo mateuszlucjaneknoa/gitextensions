@@ -1,0 +1,14 @@
+{
+  "solution": {
+    "path": "GitExtensions.slnx",
+    "projects": [
+      "src/app/GitCommands/GitCommands.csproj",
+      "src/app/GitExtensions.Analyzers.CSharp/GitExtensions.Analyzers.CSharp.csproj",
+      "src/app/GitExtensions.Extensibility/GitExtensions.Extensibility.csproj",
+      "src/app/GitExtUtils/GitExtUtils.csproj",
+      "src/plugins/GitUIPluginInterfaces/GitUIPluginInterfaces.csproj",
+      "tests/CommonTestUtils/CommonTestUtils.csproj",
+      "tests/app/UnitTests/GitExtensions.Extensibility.Tests/GitExtensions.Extensibility.Tests.csproj"
+    ]
+  }
+}

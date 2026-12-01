@@ -14,6 +14,9 @@ internal sealed class VsCode : DiffMergeTool
     public override string MergeCommand => "--new-window --wait --merge \"$REMOTE\" \"$LOCAL\" \"$BASE\" \"$MERGED\"";
 
     /// <inheritdoc />
+    public override IEnumerable<string> MacOSExecutablePaths => ["/Applications/Visual Studio Code.app/Contents/Resources/app/bin/code"];
+
+    /// <inheritdoc />
     public override string Name => "vscode";
 
     /// <inheritdoc />

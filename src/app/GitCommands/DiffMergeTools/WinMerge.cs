@@ -1,3 +1,5 @@
+﻿using GitCommands.Settings;
+
 namespace GitCommands.DiffMergeTools;
 
 internal sealed class WinMerge : DiffMergeTool
@@ -10,6 +12,9 @@ internal sealed class WinMerge : DiffMergeTool
 
     /// <inheritdoc />
     public override string MergeCommand => "-e -u  -wl -wr -fm -dl \"Mine: $LOCAL\" -dm \"Merged: $BASE\" -dr \"Theirs: $REMOTE\" \"$LOCAL\" \"$BASE\" \"$REMOTE\" -o \"$MERGED\"";
+
+    /// <inheritdoc />
+    public override bool IsSupportedOn(DesktopPlatform platform) => platform == DesktopPlatform.Windows;
 
     /// <inheritdoc />
     public override string Name => "winmerge";

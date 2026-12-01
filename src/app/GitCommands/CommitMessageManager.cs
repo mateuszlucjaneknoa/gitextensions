@@ -26,11 +26,13 @@ public interface ICommitMessageManager
     /// <summary>
     ///  Reads the indicator whether the previous commit shall be amended (if <see cref="AppSettings.RememberAmendCommitState"/>).
     /// </summary>
+    /// <exception cref="CommitMessageFileException">The file cannot be accessed.</exception>
     Task<bool> GetAmendStateAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
     ///  Reads/stores the prepared commit message from/in .git/MERGE_MSG if it exists or else in .git/COMMITMESSAGE.
     /// </summary>
+    /// <exception cref="CommitMessageFileException">The file cannot be accessed.</exception>
     Task<string> GetMergeOrCommitMessageAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
@@ -41,11 +43,13 @@ public interface ICommitMessageManager
     /// <summary>
     ///  Stores the indicator whether the previous commit shall be amended (if <see cref="AppSettings.RememberAmendCommitState"/>).
     /// </summary>
+    /// <exception cref="CommitMessageFileException">The file cannot be accessed.</exception>
     Task SetAmendStateAsync(bool amendState, CancellationToken cancellationToken = default);
 
     /// <summary>
     ///  Stores the prepared commit message from/in .git/MERGE_MSG if it exists or else in .git/COMMITMESSAGE.
     /// </summary>
+    /// <exception cref="CommitMessageFileException">The file cannot be accessed.</exception>
     Task SetMergeOrCommitMessageAsync(string? message, CancellationToken cancellationToken = default);
 
     /// <summary>
@@ -56,6 +60,7 @@ public interface ICommitMessageManager
     /// <param name="messageType">The type of message to write out.</param>
     /// <param name="usingCommitTemplate">The indicator whether a commit template is used.</param>
     /// <param name="ensureCommitMessageSecondLineEmpty">The indicator whether empty second line is enforced.</param>
+    /// <exception cref="CommitMessageFileException">The file cannot be accessed.</exception>
     Task WriteCommitMessageToFileAsync(string commitMessage, CommitMessageType messageType, bool usingCommitTemplate,
                                        bool ensureCommitMessageSecondLineEmpty, CancellationToken cancellationToken = default);
 }
@@ -71,7 +76,6 @@ public sealed class CommitMessageManager : ICommitMessageManager
     private readonly string _amendSaveStatePath;
 
     private readonly IFileSystem _fileSystem;
-    private readonly Control _owner;
 
     // Commit messages are UTF-8 by default unless otherwise in the config file.
     // The git manual states:
@@ -83,17 +87,15 @@ public sealed class CommitMessageManager : ICommitMessageManager
 
     private string? _overriddenCommitMessage;
 
-    public CommitMessageManager(Control owner, string workingDirGitDir, Encoding commitEncoding, string? overriddenCommitMessage = null)
-        : this(owner, workingDirGitDir, commitEncoding, new FileSystem(), overriddenCommitMessage)
+    public CommitMessageManager(string workingDirGitDir, Encoding commitEncoding, string? overriddenCommitMessage = null)
+        : this(workingDirGitDir, commitEncoding, new FileSystem(), overriddenCommitMessage)
     {
     }
 
-    internal CommitMessageManager(Control owner, string workingDirGitDir, Encoding commitEncoding, IFileSystem fileSystem, string? overriddenCommitMessage = null)
+    internal CommitMessageManager(string workingDirGitDir, Encoding commitEncoding, IFileSystem fileSystem, string? overriddenCommitMessage = null)
     {
-        ArgumentNullException.ThrowIfNull(owner);
         ArgumentNullException.ThrowIfNull(workingDirGitDir);
 
-        _owner = owner;
         _fileSystem = fileSystem;
         _commitEncoding = commitEncoding;
         _amendSaveStatePath = GetFilePath(workingDirGitDir, "GitExtensions.amend");
@@ -231,9 +233,7 @@ public sealed class CommitMessageManager : ICommitMessageManager
         }
         catch (Exception ex) when (ex is not (OperationCanceledException or ObjectDisposedException))
         {
-            await _owner.SwitchToMainThreadAsync(cancellationToken: cancellationToken);
-            MessageBoxes.Show(_owner, string.Format(CannotAccessFile, ex.Message, filePath), errorTitle, MessageBoxButtons.OK, MessageBoxIcon.Exclamation);
-            return string.Empty;
+            throw new CommitMessageFileException(errorTitle, string.Format(CannotAccessFile, ex.Message, filePath), ex);
         }
     }
 
@@ -253,10 +253,8 @@ public sealed class CommitMessageManager : ICommitMessageManager
         }
         catch (Exception ex) when (ex is not (OperationCanceledException or ObjectDisposedException))
         {
-            await _owner.SwitchToMainThreadAsync(cancellationToken: cancellationToken);
-
-            // No need to cancel the other operations in FormCommit - just let the user know that something went wrong
-            MessageBoxes.Show(_owner, string.Format(CannotAccessFile, ex.Message, filePath), errorTitle, MessageBoxButtons.OK, MessageBoxIcon.Exclamation);
+            // The caller lets the user know that something went wrong; GitCommands shows no UI.
+            throw new CommitMessageFileException(errorTitle, string.Format(CannotAccessFile, ex.Message, filePath), ex);
         }
     }
 }

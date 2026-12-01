@@ -11,11 +11,7 @@
   </ItemGroup>
   
   <ItemGroup>
-
-    <!-- Settings -->
-    <None Update="Properties\Settings.settings" Generator="SettingsSingleFileGenerator" LastGenOutput="Settings.Designer.cs" />
-    <Compile Update="Properties\Settings.Designer.cs" AutoGen="True" DependentUpon="Settings.settings" />
-
+    <Using Include="System.Drawing" />
   </ItemGroup>
 
   <ItemGroup>

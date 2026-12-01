@@ -6,6 +6,9 @@ namespace GitCommands;
 
 public static partial class PathUtil
 {
+    private const string PathExtVariable = "PATHEXT";
+    private const string DefaultPathExt = ".COM;.EXE;.BAT;.CMD";
+
     private static readonly IEnvironmentAbstraction EnvironmentAbstraction = new EnvironmentAbstraction();
     private static readonly IEnvironmentPathsProvider EnvironmentPathsProvider = new EnvironmentPathsProvider(EnvironmentAbstraction);
 
@@ -422,6 +425,94 @@ public static partial class PathUtil
 
         fullPath = null;
         return false;
+    }
+
+    /// <summary>
+    ///  Finds an executable by <paramref name="name"/>: a rooted or relative path that exists, or a file in a
+    ///  folder on <c>PATH</c>. On Windows a name without an extension is also tried with each <c>PATHEXT</c>
+    ///  extension; elsewhere the file must have an execute permission.
+    /// </summary>
+    /// <param name="name">The executable name, e.g. <c>meld</c>, or a path.</param>
+    /// <param name="fullPath">The full path of the executable, if found.</param>
+    /// <returns><see langword="true"/> if the executable was found.</returns>
+    public static bool TryFindExecutable(string name, [NotNullWhen(returnValue: true)] out string? fullPath)
+        => TryFindExecutable(name, EnvironmentPathsProvider, EnvironmentAbstraction, OperatingSystem.IsWindows(), IsExecutableFile, out fullPath);
+
+    internal static bool TryFindExecutable(
+        string name,
+        IEnvironmentPathsProvider pathsProvider,
+        IEnvironmentAbstraction environment,
+        bool isWindows,
+        Func<string, bool> isExecutableFile,
+        [NotNullWhen(returnValue: true)] out string? fullPath)
+    {
+        fullPath = null;
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            return false;
+        }
+
+        string[] candidates = GetExecutableCandidates(name, environment, isWindows);
+        try
+        {
+            if (Path.IsPathRooted(name) || name.Contains(Path.DirectorySeparatorChar) || name.Contains(PosixDirectorySeparatorChar))
+            {
+                fullPath = candidates.Select(Path.GetFullPath).FirstOrDefault(isExecutableFile);
+                return fullPath is not null;
+            }
+
+            foreach (string folder in pathsProvider.GetEnvironmentValidPaths())
+            {
+                foreach (string candidate in candidates)
+                {
+                    string path = Path.Join(folder, candidate);
+                    if (isExecutableFile(path))
+                    {
+                        fullPath = path;
+                        return true;
+                    }
+                }
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+        {
+            // An unreadable PATH entry is skipped like a missing executable.
+        }
+
+        fullPath = null;
+        return false;
+    }
+
+    private static string[] GetExecutableCandidates(string name, IEnvironmentAbstraction environment, bool isWindows)
+    {
+        if (!isWindows || Path.HasExtension(name))
+        {
+            return [name];
+        }
+
+        string? pathExt = environment.GetEnvironmentVariable(PathExtVariable);
+        if (string.IsNullOrWhiteSpace(pathExt))
+        {
+            pathExt = DefaultPathExt;
+        }
+
+        return [.. pathExt.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Select(extension => name + extension.ToLowerInvariant()), name];
+    }
+
+    private static bool IsExecutableFile(string path)
+    {
+        if (!File.Exists(path))
+        {
+            return false;
+        }
+
+        if (OperatingSystem.IsWindows())
+        {
+            return true;
+        }
+
+        const UnixFileMode anyExecute = UnixFileMode.UserExecute | UnixFileMode.GroupExecute | UnixFileMode.OtherExecute;
+        return (File.GetUnixFileMode(path) & anyExecute) != 0;
     }
 
     /// <summary>

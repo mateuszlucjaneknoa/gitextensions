@@ -2,6 +2,7 @@
 using GitCommands.Config;
 using GitCommands.DiffMergeTools;
 using GitCommands.Git;
+using GitCommands.Settings;
 using GitExtensions.Extensibility.Configurations;
 using NSubstitute;
 
@@ -131,7 +132,7 @@ public class DiffMergeToolConfigurationManagerTests
     [Test]
     public void LoadDiffMergeToolConfig_should_create_tool_config_with_userSuppliedPath_if_tool_unregistered()
     {
-        DiffMergeToolConfiguration config = _configurationManager.LoadDiffMergeToolConfig("bla", @"c:\some\path\to the tool\bla.exe");
+        DiffMergeToolConfiguration config = CreateManager(DesktopPlatform.Windows).LoadDiffMergeToolConfig("bla", @"c:\some\path\to the tool\bla.exe");
 
         config.Should().NotBeNull();
         config.ExeFileName.Should().Be("bla.exe");
@@ -145,7 +146,7 @@ public class DiffMergeToolConfigurationManagerTests
     [TestCase("\t")]
     public void LoadDiffMergeToolConfig_should_create_tool_config_if_tool_unregistered(string? userSuppliedPath)
     {
-        DiffMergeToolConfiguration config = _configurationManager.LoadDiffMergeToolConfig("bla", userSuppliedPath);
+        DiffMergeToolConfiguration config = CreateManager(DesktopPlatform.Windows).LoadDiffMergeToolConfig("bla", userSuppliedPath);
 
         config.Should().NotBeNull();
         config.ExeFileName.Should().Be("bla.exe");
@@ -155,6 +156,7 @@ public class DiffMergeToolConfigurationManagerTests
     }
 
     [Test]
+    [Platform(Include = "Win", Reason = "Needs notepad.exe, which only exists on Windows")]
     public void LoadDiffMergeToolConfig_should_create_tool_config_if_tool_unregistered_but_exists_path()
     {
         DiffMergeToolConfiguration config = _configurationManager.LoadDiffMergeToolConfig("notepad", null);
@@ -245,4 +247,77 @@ public class DiffMergeToolConfigurationManagerTests
         settings.Should().BeEmpty();
         _fileSettings.GetValue($"{expectedPrefix}.{DiffToolName}.customSuffix");
     }
+
+    [TestCase(DesktopPlatform.Linux)]
+    [TestCase(DesktopPlatform.MacOS)]
+    public void LoadDiffMergeToolConfig_should_find_an_unregistered_tool_on_PATH_without_exe_outside_Windows(DesktopPlatform platform)
+    {
+        const string toolPath = "/usr/local/bin/bla";
+        DiffMergeToolConfigurationManager manager = CreateManager(platform, findExecutable: name => name == "bla" ? toolPath : null);
+
+        DiffMergeToolConfiguration config = manager.LoadDiffMergeToolConfig("bla", null);
+
+        config.ExeFileName.Should().Be("bla");
+        config.Path.Should().Be(toolPath);
+    }
+
+    [Test]
+    public void LoadDiffMergeToolConfig_should_find_a_registered_tool_on_PATH_on_Linux()
+    {
+        const string meldPath = "/usr/bin/meld";
+        DiffMergeToolConfigurationManager manager = CreateManager(DesktopPlatform.Linux, findExecutable: name => name == new Meld().ExeFileName ? meldPath : null);
+
+        DiffMergeToolConfiguration config = manager.LoadDiffMergeToolConfig("meld", null);
+
+        config.Path.Should().Be(meldPath);
+    }
+
+    [Test]
+    public void LoadDiffMergeToolConfig_should_prefer_the_app_bundle_on_macOS()
+    {
+        const string bundlePath = "/Applications/Meld.app/Contents/MacOS/Meld";
+        DiffMergeToolConfigurationManager manager = CreateManager(
+            DesktopPlatform.MacOS,
+            findExecutable: _ => "/opt/homebrew/bin/meld",
+            fileExists: path => path == bundlePath);
+
+        DiffMergeToolConfiguration config = manager.LoadDiffMergeToolConfig("meld", null);
+
+        config.Path.Should().Be(bundlePath);
+    }
+
+    [Test]
+    public void LoadDiffMergeToolConfig_should_fall_back_to_PATH_on_macOS_without_app_bundle()
+    {
+        const string brewPath = "/opt/homebrew/bin/meld";
+        DiffMergeToolConfigurationManager manager = CreateManager(DesktopPlatform.MacOS, findExecutable: _ => brewPath);
+
+        DiffMergeToolConfiguration config = manager.LoadDiffMergeToolConfig("meld", null);
+
+        config.Path.Should().Be(brewPath);
+    }
+
+    [Test]
+    public void LoadDiffMergeToolConfig_should_not_search_Windows_install_folders_on_Linux()
+    {
+        bool searchedFolders = false;
+        DiffMergeToolConfigurationManager manager = new(
+            () => _fileSettings,
+            (_, _) =>
+            {
+                searchedFolders = true;
+                return string.Empty;
+            },
+            _ => null,
+            _ => false,
+            DesktopPlatform.Linux);
+
+        DiffMergeToolConfiguration config = manager.LoadDiffMergeToolConfig("kdiff3", null);
+
+        searchedFolders.Should().BeFalse();
+        config.Path.Should().Be(new Kdiff3().ExeFileName); // last resort: the executable name
+    }
+
+    private DiffMergeToolConfigurationManager CreateManager(DesktopPlatform platform, Func<string, string?>? findExecutable = null, Func<string, bool>? fileExists = null)
+        => new(() => _fileSettings, (_, _) => string.Empty, findExecutable ?? (_ => null), fileExists ?? (_ => false), platform);
 }

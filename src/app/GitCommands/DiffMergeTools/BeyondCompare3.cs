@@ -1,9 +1,14 @@
+﻿using GitCommands.Settings;
+
 namespace GitCommands.DiffMergeTools;
 
 internal sealed class BeyondCompare3 : DiffMergeTool
 {
     /// <inheritdoc />
     public override string ExeFileName => "bcomp.exe";
+
+    /// <inheritdoc />
+    public override bool IsSupportedOn(DesktopPlatform platform) => platform == DesktopPlatform.Windows;
 
     /// <inheritdoc />
     public override string Name => "bc3";

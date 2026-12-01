@@ -22,14 +22,21 @@ public sealed class SshPathLocator : ISshPathLocator
     }
 
     /// <summary>
-    /// Get ssh path from Git installation.
+    /// Get ssh path from a Git for Windows installation.
     /// (Also used by plugins to get the OpenSSH path).
     /// </summary>
+    /// <remarks>
+    /// On Linux and macOS, git and ssh are separate system packages and <c>ssh</c> is found on <c>PATH</c>,
+    /// so this returns <see langword="null"/>.
+    /// </remarks>
     /// <param name="gitBinDirectory">Git installation directory.</param>
     /// <returns>Path to ssh.exe or null.</returns>
     public string? GetSshFromGitDir(string gitBinDirectory)
+        => GetSshFromGitDir(gitBinDirectory, OperatingSystem.IsWindows());
+
+    internal string? GetSshFromGitDir(string gitBinDirectory, bool isWindows)
     {
-        if (string.IsNullOrEmpty(gitBinDirectory))
+        if (!isWindows || string.IsNullOrEmpty(gitBinDirectory))
         {
             return null;
         }
