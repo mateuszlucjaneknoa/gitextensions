@@ -23,6 +23,7 @@ public class RegisteredDiffMergeToolsTests
     private static readonly string[] _crossPlatformTools = ["kdiff3", "meld", "vscode", "p4merge", "smerge", "bc"];
     private static readonly string[] _windowsOnlyTools = ["TortoiseGitIDiff", "tortoisediff", "tortoisemerge", "winmerge", "vsdiffmerge", "bc3"];
     private const string MacOSOnlyTool = "opendiff";
+    private const string NotOnLinuxTool = "araxis";
 
     [TestCase(DiffMergeToolType.Diff)]
     [TestCase(DiffMergeToolType.Merge)]
@@ -32,7 +33,8 @@ public class RegisteredDiffMergeToolsTests
 
         tools.Should().Contain(_crossPlatformTools)
             .And.NotContain(_windowsOnlyTools)
-            .And.NotContain(MacOSOnlyTool);
+            .And.NotContain(MacOSOnlyTool)
+            .And.NotContain(NotOnLinuxTool);
     }
 
     [TestCase(DiffMergeToolType.Diff)]
@@ -43,6 +45,7 @@ public class RegisteredDiffMergeToolsTests
 
         tools.Should().Contain(_crossPlatformTools)
             .And.Contain(MacOSOnlyTool)
+            .And.Contain(NotOnLinuxTool)
             .And.NotContain(_windowsOnlyTools);
     }
 

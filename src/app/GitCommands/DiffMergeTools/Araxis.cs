@@ -1,4 +1,6 @@
-﻿namespace GitCommands.DiffMergeTools;
+﻿using GitCommands.Settings;
+
+namespace GitCommands.DiffMergeTools;
 
 internal sealed class Araxis : DiffMergeTool
 {
@@ -10,6 +12,11 @@ internal sealed class Araxis : DiffMergeTool
 
     /// <inheritdoc />
     public override string Name => "araxis";
+
+    /// <summary>
+    /// Araxis Merge exists for Windows and macOS only.
+    /// </summary>
+    public override bool IsSupportedOn(DesktopPlatform platform) => platform != DesktopPlatform.Linux;
 
     /// <inheritdoc />
     public override IEnumerable<string> SearchPaths => new[]
