@@ -153,4 +153,32 @@ public sealed class ControlStylesRenderTests
 
         Screenshots.Save(_window, "GE-006-Controls-light-high-contrast");
     }
+
+    [AvaloniaTest]
+    [TestCase("light", 0xe1e1e1, 0xe5f1fb)]
+    [TestCase("dark", 0x333333, 0x454545)]
+    public void Drop_down_list_should_look_like_a_button(string themeName, int normal, int hover)
+    {
+        Open(themeName);
+        ComboBox list = new() { ItemsSource = new[] { "First", "Second" }, SelectedIndex = 0, Width = 150 };
+        ((StackPanel)_window.Content!).Children.Add(list);
+        _window.UpdateLayout();
+
+        ShouldBeClose(PixelIn(list, Inset, Inset), normal);
+        _window.MouseMove(Centre(list));
+        ShouldBeClose(PixelIn(list, Inset, Inset), hover);
+    }
+
+    [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
+    public void Disabled_text_box_text_should_be_the_unadjusted_GrayText(bool highContrast)
+    {
+        Open("light", highContrast);
+
+        _input.IsEnabled = false;
+
+        _input.Foreground.Should().BeAssignableTo<global::Avalonia.Media.ISolidColorBrush>()
+            .Which.Color.ToUInt32().Should().Be(0xff6d6d6d, "GrayText of invariant.css, not adjusted for high contrast (D45)");
+    }
 }
