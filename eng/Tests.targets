@@ -28,4 +28,10 @@
     <PackageReference Include="NUnit.ConsoleRunner" PrivateAssets="all" Publish="true" />
   </ItemGroup>
 
+  <!-- Every test host runs Git Extensions in portable mode: settings, data and caches stay in the test output folder,
+       so no test reads or writes the user's settings (~/.config/gitextensions). -->
+  <ItemGroup Condition="'$(IsTestProject)' == 'true'">
+    <None Include="$(MSBuildThisFileDirectory)GitExtensions.portable" Link="GitExtensions.portable" CopyToOutputDirectory="PreserveNewest" Visible="false" />
+  </ItemGroup>
+
 </Project>
