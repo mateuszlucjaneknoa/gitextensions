@@ -1,6 +1,7 @@
 ﻿using System.Net;
 using System.Text;
 using System.Text.RegularExpressions;
+using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
 using GitUIPluginInterfaces;
 using Microsoft;
@@ -17,7 +18,11 @@ public interface ICommitDataHeaderRenderer
     /// </summary>
     string GetPlainText(string header);
 
-    Font GetFont(Graphics g);
+    /// <inheritdoc cref="IHeaderRenderStyleProvider.Font"/>
+    FontDescriptor? Font { get; }
+
+    /// <inheritdoc cref="IHeaderRenderStyleProvider.IsMonospaced"/>
+    bool IsMonospaced { get; }
 
     IEnumerable<int> GetTabStops();
 
@@ -65,10 +70,9 @@ public sealed partial class CommitDataHeaderRenderer : ICommitDataHeaderRenderer
         return header;
     }
 
-    public Font GetFont(Graphics g)
-    {
-        return _headerRendererStyleProvider.GetFont(g);
-    }
+    public FontDescriptor? Font => _headerRendererStyleProvider.Font;
+
+    public bool IsMonospaced => _headerRendererStyleProvider.IsMonospaced;
 
     public IEnumerable<int> GetTabStops()
     {

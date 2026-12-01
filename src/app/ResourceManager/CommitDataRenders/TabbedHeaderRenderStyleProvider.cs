@@ -1,4 +1,5 @@
-using GitCommands;
+﻿using GitCommands;
+using GitExtensions.Extensibility;
 
 namespace ResourceManager.CommitDataRenders;
 
@@ -6,8 +7,14 @@ public sealed class TabbedHeaderRenderStyleProvider : IHeaderRenderStyleProvider
 {
     private readonly IReadOnlyList<int> _tabStops;
 
-    public TabbedHeaderRenderStyleProvider()
+    /// <summary>
+    ///  Creates the provider.
+    /// </summary>
+    /// <param name="measureTextWidth">Measures the width of a text in the header font, in pixels; provided by the front end.</param>
+    public TabbedHeaderRenderStyleProvider(Func<string, int> measureTextWidth)
     {
+        ArgumentNullException.ThrowIfNull(measureTextWidth);
+
         string[] strings =
         [
             TranslatedStrings.Author,
@@ -20,14 +27,16 @@ public sealed class TabbedHeaderRenderStyleProvider : IHeaderRenderStyleProvider
         ];
 
         int tabStop = strings
-            .Select(s => TextRenderer.MeasureText(s + "  ", AppSettings.Font).Width)
+            .Select(s => measureTextWidth(s + "  "))
             .Max();
 
         // simulate a two column layout even when there's more then one tab used
         _tabStops = new[] { tabStop, tabStop + 1, tabStop + 2, tabStop + 3 };
     }
 
-    public Font GetFont(Graphics g) => AppSettings.Font;
+    public FontDescriptor? Font => AppSettings.Font;
+
+    public bool IsMonospaced => false;
 
     public int GetMaxWidth() => 16;
 

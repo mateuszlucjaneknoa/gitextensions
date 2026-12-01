@@ -1,5 +1,5 @@
 ﻿using GitCommands;
-using GitExtensions.Extensibility.Extensions;
+using GitExtensions.Extensibility;
 
 namespace ResourceManager.CommitDataRenders;
 
@@ -26,15 +26,12 @@ public sealed class MonospacedHeaderRenderStyleProvider : IHeaderRenderStyleProv
         _maxLength = strings.Select(s => s.Length).Max() + 2;
     }
 
-    public Font GetFont(Graphics g)
-    {
-        if (!AppSettings.Font.IsFixedWidth(g))
-        {
-            return new Font(FontFamily.GenericMonospace, AppSettings.Font.Size);
-        }
+    /// <summary>
+    ///  Gets the user's monospace font; <see langword="null"/> means the platform's monospace font.
+    /// </summary>
+    public FontDescriptor? Font => AppSettings.MonospaceFont;
 
-        return AppSettings.Font;
-    }
+    public bool IsMonospaced => true;
 
     public int GetMaxWidth() => _maxLength;
 

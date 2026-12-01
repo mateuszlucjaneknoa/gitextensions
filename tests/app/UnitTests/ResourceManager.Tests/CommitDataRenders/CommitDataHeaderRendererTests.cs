@@ -1,4 +1,5 @@
-﻿using GitExtensions.Extensibility.Git;
+﻿using GitExtensions.Extensibility;
+using GitExtensions.Extensibility.Git;
 using GitUIPluginInterfaces;
 using NSubstitute;
 using ResourceManager;
@@ -53,13 +54,21 @@ public class CommitDataHeaderRendererTests
     }
 
     [Test]
-    public void GetFont_should_get_font_from_style_provider()
+    public void Font_should_get_font_from_style_provider()
     {
-        using Control c = new();
-        using Graphics g = c.CreateGraphics();
-        _renderer.GetFont(g);
+        FontDescriptor font = new("Noto Sans Mono", 9);
+        _headerRendererStyleProvider.Font.Returns(font);
 
-        _headerRendererStyleProvider.Received().GetFont(g);
+        _renderer.Font.Should().Be(font);
+    }
+
+    [TestCase(true)]
+    [TestCase(false)]
+    public void IsMonospaced_should_come_from_style_provider(bool isMonospaced)
+    {
+        _headerRendererStyleProvider.IsMonospaced.Returns(isMonospaced);
+
+        _renderer.IsMonospaced.Should().Be(isMonospaced);
     }
 
     [Test]

@@ -37,7 +37,7 @@ public class CommitDataHeaderRendererIntegrationTests
             }
         };
 
-        _rendererTabs = new CommitDataHeaderRenderer(new TabbedHeaderLabelFormatter(), new DateFormatter(), new TabbedHeaderRenderStyleProvider(), new LinkFactory());
+        _rendererTabs = new CommitDataHeaderRenderer(new TabbedHeaderLabelFormatter(), new DateFormatter(), new TabbedHeaderRenderStyleProvider(MeasureTextWidth), new LinkFactory());
         _rendererSpaces = new CommitDataHeaderRenderer(new MonospacedHeaderLabelFormatter(), new DateFormatter(), new MonospacedHeaderRenderStyleProvider(), new LinkFactory());
     }
 
@@ -152,4 +152,7 @@ public class CommitDataHeaderRendererIntegrationTests
 
         result.Should().Be(expectedHeader);
     }
+
+    // A fixed width per character: the tab stops only need a stable measure in tests.
+    private static int MeasureTextWidth(string text) => text.Length * 7;
 }

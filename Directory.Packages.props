@@ -22,6 +22,14 @@
     <PackageVersion Include="System.Reactive" Version="5.0.0" />
   </ItemGroup>
 
+  <ItemGroup Label="Avalonia front end (all Avalonia packages pinned to one version)">
+    <PackageVersion Include="Avalonia" Version="12.2.1" />
+    <PackageVersion Include="Avalonia.Fonts.Inter" Version="12.2.1" />
+    <PackageVersion Include="Avalonia.Headless.NUnit" Version="12.2.1" />
+    <PackageVersion Include="Avalonia.Skia" Version="12.2.1" />
+    <PackageVersion Include="Avalonia.Themes.Simple" Version="12.2.1" />
+  </ItemGroup>
+
   <ItemGroup Label="Code generators (build-time only)">
     <PackageVersion Include="GitInfo" Version="2.2.0" />
     <PackageVersion Include="Microsoft.Windows.CsWin32" Version="0.3.269" />
