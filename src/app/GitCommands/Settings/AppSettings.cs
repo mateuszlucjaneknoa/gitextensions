@@ -29,6 +29,7 @@ public static partial class AppSettings
     public static readonly string UserPluginsDirectoryName = "UserPlugins";
     private static string _applicationExecutablePath = Environment.ProcessPath ?? string.Empty;
     private const string PortableMarkerFileName = "GitExtensions.portable";
+    private const string PortableCacheDirectoryName = "Cache";
     private static string? _documentationBaseUrl;
 
     public static Lazy<string?> ApplicationDataPath { get; private set; }
@@ -54,35 +55,9 @@ public static partial class AppSettings
     static AppSettings()
     {
         Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
-        ApplicationDataPath = new Lazy<string?>(() =>
-        {
-            if (IsPortable())
-            {
-                return PortableDirectory;
-            }
-
-            return EnsureDirectory(SettingsDirectory.ResolveSettings(SettingsDirectory.Current, GetFolderPath));
-        });
-
-        LocalApplicationDataPath = new Lazy<string?>(() =>
-        {
-            if (IsPortable())
-            {
-                return PortableDirectory;
-            }
-
-            return EnsureDirectory(SettingsDirectory.ResolveLocalData(SettingsDirectory.Current, GetFolderPath));
-        });
-
-        CacheDirectoryPath = new Lazy<string?>(() =>
-        {
-            if (IsPortable())
-            {
-                return Path.Join(PortableDirectory, "Cache");
-            }
-
-            return EnsureDirectory(SettingsDirectory.ResolveCache(SettingsDirectory.Current, GetFolderPath, Environment.GetEnvironmentVariable));
-        });
+        ApplicationDataPath = new Lazy<string?>(() => ResolveSettingsDirectory(IsPortable(), PortableDirectory, SettingsDirectory.Current, GetFolderPath));
+        LocalApplicationDataPath = new Lazy<string?>(() => ResolveLocalDataDirectory(IsPortable(), PortableDirectory, SettingsDirectory.Current, GetFolderPath));
+        CacheDirectoryPath = new Lazy<string?>(() => ResolveCacheDirectory(IsPortable(), PortableDirectory, SettingsDirectory.Current, GetFolderPath, Environment.GetEnvironmentVariable));
 
         CreateEmptySettingsFileIfMissing();
 
@@ -92,16 +67,6 @@ public static partial class AppSettings
         MigrateSshSettings();
 
         return;
-
-        // DoNotVerify: without it .NET returns an empty string for a folder that does not exist yet (a fresh ~/.config).
-        static string GetFolderPath(Environment.SpecialFolder folder)
-            => Environment.GetFolderPath(folder, Environment.SpecialFolderOption.DoNotVerify);
-
-        static string EnsureDirectory(string path)
-        {
-            Directory.CreateDirectory(path);
-            return path;
-        }
 
         static bool CreateEmptySettingsFileIfMissing()
         {
@@ -122,6 +87,45 @@ public static partial class AppSettings
             File.WriteAllText(SettingsFilePath, "<?xml version=\"1.0\" encoding=\"utf-8\"?><dictionary />", Encoding.UTF8);
             return true;
         }
+    }
+
+    /// <summary>
+    ///  Returns the folder <paramref name="folder"/> even if it does not exist yet. Without
+    ///  <see cref="Environment.SpecialFolderOption.DoNotVerify"/>, .NET returns an empty string for a missing folder
+    ///  (a fresh <c>~/.config</c>), and the settings would go to a relative folder.
+    /// </summary>
+    internal static string GetFolderPath(Environment.SpecialFolder folder)
+        => Environment.GetFolderPath(folder, Environment.SpecialFolderOption.DoNotVerify);
+
+    /// <summary>
+    ///  Returns the folder of the settings file, and creates it if it is missing.
+    /// </summary>
+    internal static string ResolveSettingsDirectory(bool isPortable, string portableDirectory, DesktopPlatform platform, Func<Environment.SpecialFolder, string> getFolder)
+        => EnsureDirectory(isPortable ? portableDirectory : SettingsDirectory.ResolveSettings(platform, getFolder));
+
+    /// <summary>
+    ///  Returns the folder for local data (user plugins, window positions), and creates it if it is missing.
+    /// </summary>
+    internal static string ResolveLocalDataDirectory(bool isPortable, string portableDirectory, DesktopPlatform platform, Func<Environment.SpecialFolder, string> getFolder)
+        => EnsureDirectory(isPortable ? portableDirectory : SettingsDirectory.ResolveLocalData(platform, getFolder));
+
+    /// <summary>
+    ///  Returns the cache folder, and creates it if it is missing (also in a portable installation).
+    /// </summary>
+    internal static string ResolveCacheDirectory(
+        bool isPortable,
+        string portableDirectory,
+        DesktopPlatform platform,
+        Func<Environment.SpecialFolder, string> getFolder,
+        Func<string, string?> getEnvironmentVariable)
+        => EnsureDirectory(isPortable
+            ? Path.Join(portableDirectory, PortableCacheDirectoryName)
+            : SettingsDirectory.ResolveCache(platform, getFolder, getEnvironmentVariable));
+
+    private static string EnsureDirectory(string path)
+    {
+        Directory.CreateDirectory(path);
+        return path;
     }
 
     /// <summary>
