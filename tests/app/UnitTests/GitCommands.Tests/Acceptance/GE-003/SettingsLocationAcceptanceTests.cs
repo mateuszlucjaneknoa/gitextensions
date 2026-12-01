@@ -13,6 +13,7 @@ public sealed class SettingsLocationAcceptanceTests
     private const string XdgConfigHome = "XDG_CONFIG_HOME";
     private const string XdgDataHome = "XDG_DATA_HOME";
     private const string RelativeFolder = "relative/folder";
+    private const string PortableCacheDirectoryName = "Cache";
     private const string LinuxReason = "Checks how .NET maps the XDG variables on Linux";
 
     // AC3, test isolation: the test host keeps settings, data and cache in its own output folder,
@@ -32,6 +33,14 @@ public sealed class SettingsLocationAcceptanceTests
     [Test]
     public void AC3_PortableCacheFolder_WhenResolved_Exists()
     {
+        // A Cache folder left in the test output by an earlier run would hide a regression, so remove it while the
+        // folder has not been resolved in this process yet. The portable cache is test output, never user data.
+        string leftover = Path.Join(AppContext.BaseDirectory, PortableCacheDirectoryName);
+        if (!AppSettings.CacheDirectoryPath.IsValueCreated && Directory.Exists(leftover))
+        {
+            Directory.Delete(leftover, recursive: true);
+        }
+
         string cache = AppSettings.CacheDirectoryPath.Value!;
 
         Directory.Exists(cache).Should().BeTrue();
