@@ -9,8 +9,8 @@ public class PathEqualityComparer : IEqualityComparer<string>
             return path1 is null && path2 is null;
         }
 
-        path1 = Path.GetFullPath(path1).TrimEnd('\\');
-        path2 = Path.GetFullPath(path2).TrimEnd('\\');
+        path1 = Normalize(path1);
+        path2 = Normalize(path2);
         StringComparison comparison = !OperatingSystem.IsWindows()
             ? StringComparison.InvariantCulture
             : StringComparison.InvariantCultureIgnoreCase;
@@ -20,7 +20,7 @@ public class PathEqualityComparer : IEqualityComparer<string>
 
     public int GetHashCode(string path)
     {
-        path = Path.GetFullPath(path).TrimEnd('\\');
+        path = Normalize(path);
         if (OperatingSystem.IsWindows())
         {
             path = path.ToLower();
@@ -28,4 +28,8 @@ public class PathEqualityComparer : IEqualityComparer<string>
 
         return path.GetHashCode();
     }
+
+    // Trims the trailing separator of the platform ('/' on Linux and macOS; '\\' and '/' on Windows), but not of a root.
+    private static string Normalize(string path)
+        => Path.TrimEndingDirectorySeparator(Path.GetFullPath(path));
 }
