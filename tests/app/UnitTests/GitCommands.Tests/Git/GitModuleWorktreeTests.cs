@@ -49,6 +49,29 @@ public sealed class GitModuleWorktreeTests
         }
     }
 
+    [Platform(Exclude = "Win", Reason = "POSIX twin of a Windows-only test")]
+    [Test]
+    public void GetWorktrees_should_parse_single_worktree_with_branch_posix()
+    {
+        string output = string.Join('\0',
+            "worktree /srv/ge-missing-repos/main",
+            "HEAD abc1234abc1234abc1234abc1234abc1234abc12",
+            "branch refs/heads/master",
+            "", "");
+
+        using (_executable.StageOutput("worktree list --porcelain -z", output))
+        {
+            IReadOnlyList<GitWorktree> worktrees = _gitModule.GetWorktrees();
+
+            worktrees.Should().HaveCount(1);
+            worktrees[0].Path.Should().Be("/srv/ge-missing-repos/main");
+            worktrees[0].HeadType.Should().Be(GitWorktreeHeadType.Branch);
+            worktrees[0].Sha1.Should().Be("abc1234abc1234abc1234abc1234abc1234abc12");
+            worktrees[0].Branch.Should().Be("master");
+            worktrees[0].IsDeleted.Should().BeTrue();
+        }
+    }
+
     [Test]
     public void GetWorktrees_should_parse_detached_head()
     {
@@ -112,6 +135,34 @@ public sealed class GitModuleWorktreeTests
             worktrees[0].Branch.Should().Be("master");
 
             worktrees[1].Path.Should().Be("C:\\repos\\feature");
+            worktrees[1].Branch.Should().Be("feature/my-feature");
+        }
+    }
+
+    [Platform(Exclude = "Win", Reason = "POSIX twin of a Windows-only test")]
+    [Test]
+    public void GetWorktrees_should_parse_multiple_worktrees_posix()
+    {
+        string output = string.Join('\0',
+            "worktree /srv/ge-missing-repos/main",
+            "HEAD aaaa1234aaaa1234aaaa1234aaaa1234aaaa1234",
+            "branch refs/heads/master",
+            "", // end of first record
+            "worktree /srv/ge-missing-repos/feature",
+            "HEAD bbbb5678bbbb5678bbbb5678bbbb5678bbbb5678",
+            "branch refs/heads/feature/my-feature",
+            "", "");
+
+        using (_executable.StageOutput("worktree list --porcelain -z", output))
+        {
+            IReadOnlyList<GitWorktree> worktrees = _gitModule.GetWorktrees();
+
+            worktrees.Should().HaveCount(2);
+
+            worktrees[0].Path.Should().Be("/srv/ge-missing-repos/main");
+            worktrees[0].Branch.Should().Be("master");
+
+            worktrees[1].Path.Should().Be("/srv/ge-missing-repos/feature");
             worktrees[1].Branch.Should().Be("feature/my-feature");
         }
     }

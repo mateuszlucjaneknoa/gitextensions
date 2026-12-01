@@ -440,6 +440,16 @@ public class PathUtilTest
         PathUtil.GetDisplayPath("c:\\SomePath").Should().Be("c:\\SomePath");
     }
 
+    [Platform(Exclude = "Win", Reason = "POSIX twin of the Windows-only FindAncestors cases")]
+    [TestCase("/foo/bar", new[] { "/foo/", "/" })]
+    [TestCase("/foo/bar/", new[] { "/foo/", "/" })]
+    [TestCase("/foo", new[] { "/" })]
+    [TestCase("/foo/", new[] { "/" })]
+    public void FindAncestors_posix(string path, string[] expected)
+    {
+        PathUtil.FindAncestors(path).ToArray().Should().Equal(expected);
+    }
+
     [TestCase("/foo/bar", new[] { "\\foo\\", "\\" }, IncludePlatform = "Win")] // Windows only: expects backslash separators
     [TestCase("/foo/bar/", new[] { "\\foo\\", "\\" }, IncludePlatform = "Win")] // Windows only: expects backslash separators
     [TestCase("/foo", new[] { "\\" }, IncludePlatform = "Win")] // Windows only: expects backslash separators

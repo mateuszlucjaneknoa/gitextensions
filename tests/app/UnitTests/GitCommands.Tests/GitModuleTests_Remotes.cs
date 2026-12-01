@@ -155,6 +155,81 @@ partial class GitModuleTests
         }
     }
 
+    [Platform(Exclude = "Win", Reason = "POSIX twin of a Windows-only test")]
+    [Test]
+    public async Task GetRemotes_should_parse_correctly_configured_remotes_posix()
+    {
+        string[] lines =
+            [
+                "RussKie\tgit://github.com/RussKie/gitextensions.git (fetch)",
+                "RussKie\tgit://github.com/RussKie/gitextensions.git (push)",
+                "origin\tgit@github.com:drewnoakes/gitextensions.git (fetch)",
+                "origin\tgit@github.com:drewnoakes/gitextensions.git (push)",
+                "upstream\tgit@github.com:gitextensions/gitextensions.git (fetch)",
+                "upstream\tgit@github.com:gitextensions/gitextensions.git (push)",
+                "asymmetrical\thttps://github.com/gitextensions/fetch.git (fetch)",
+                "asymmetrical\thttps://github.com/gitextensions/push.git (push)",
+                "with-space\t/srv/Bare Repo (fetch)",
+                "with-space\t/srv/Bare Repo (push)",
+
+                // A remote may have multiple push URLs, but only a single fetch URL
+                "multi\tgit@github.com:drewnoakes/gitextensions.git (fetch)",
+                "multi\tgit@github.com:drewnoakes/gitextensions.git (push)",
+                "multi\tgit@gitlab.com:drewnoakes/gitextensions.git (push)",
+
+                "ignoreunknown\tgit@github.com:drewnoakes/gitextensions.git (unknownType)",
+                "ignorenotab git@github.com:drewnoakes/gitextensions.git (fetch)",
+                "ignoremissingtype\tgit@gitlab.com:drewnoakes/gitextensions.git",
+                "git@gitlab.com:drewnoakes/gitextensions.git",
+
+                "with_option\thttps://github.com/flannelhead/jsmn-stream.git (fetch) [blob:none]",
+                "with_option\thttps://github.com/flannelhead/jsmn-stream.git (push) [ignored]"
+            ];
+
+        using (_executable.StageOutput("remote -v", string.Join("\n", lines)))
+        {
+            IReadOnlyList<GitExtensions.Extensibility.Git.Remote> remotes = await _gitModule.GetRemotesAsync();
+
+            remotes.Count.Should().Be(7);
+
+            remotes[0].Name.Should().Be("RussKie");
+            remotes[0].FetchUrl.Should().Be("git://github.com/RussKie/gitextensions.git");
+            remotes[0].PushUrls.Count.Should().Be(1);
+            remotes[0].PushUrls[0].Should().Be("git://github.com/RussKie/gitextensions.git");
+
+            remotes[1].Name.Should().Be("origin");
+            remotes[1].FetchUrl.Should().Be("git@github.com:drewnoakes/gitextensions.git");
+            remotes[1].PushUrls.Count.Should().Be(1);
+            remotes[1].PushUrls[0].Should().Be("git@github.com:drewnoakes/gitextensions.git");
+
+            remotes[2].Name.Should().Be("upstream");
+            remotes[2].FetchUrl.Should().Be("git@github.com:gitextensions/gitextensions.git");
+            remotes[2].PushUrls.Count.Should().Be(1);
+            remotes[2].PushUrls[0].Should().Be("git@github.com:gitextensions/gitextensions.git");
+
+            remotes[3].Name.Should().Be("asymmetrical");
+            remotes[3].FetchUrl.Should().Be("https://github.com/gitextensions/fetch.git");
+            remotes[3].PushUrls.Count.Should().Be(1);
+            remotes[3].PushUrls[0].Should().Be("https://github.com/gitextensions/push.git");
+
+            remotes[4].Name.Should().Be("with-space");
+            remotes[4].FetchUrl.Should().Be("/srv/Bare Repo");
+            remotes[4].PushUrls.Count.Should().Be(1);
+            remotes[4].PushUrls[0].Should().Be("/srv/Bare Repo");
+
+            remotes[5].Name.Should().Be("multi");
+            remotes[5].FetchUrl.Should().Be("git@github.com:drewnoakes/gitextensions.git");
+            remotes[5].PushUrls.Count.Should().Be(2);
+            remotes[5].PushUrls[0].Should().Be("git@github.com:drewnoakes/gitextensions.git");
+            remotes[5].PushUrls[1].Should().Be("git@gitlab.com:drewnoakes/gitextensions.git");
+
+            remotes[6].Name.Should().Be("with_option");
+            remotes[6].FetchUrl.Should().Be("https://github.com/flannelhead/jsmn-stream.git");
+            remotes[6].PushUrls.Count.Should().Be(1);
+            remotes[6].PushUrls[0].Should().Be("https://github.com/flannelhead/jsmn-stream.git");
+        }
+    }
+
     [Test]
     public void GetRemoteNames()
     {

@@ -53,6 +53,26 @@ public class LocalRepositoryManagerTests
         newHistory[0].Path.Should().Be(repoToAdd);
     }
 
+    [Platform(Exclude = "Win", Reason = "POSIX twin of a Windows-only test")]
+    [Test]
+    public async Task AddAsMostRecentAsync_should_add_new_path_as_top_entry_posix()
+    {
+        const string repoToAdd = "path to add/";
+        List<Repository> history =
+        [
+            new Repository("path1/"),
+            new Repository("path3/"),
+            new Repository("path4/"),
+            new Repository("path5/"),
+        ];
+        _repositoryStorage.Load(KeyRecentHistory).Returns(x => history);
+
+        IList<Repository> newHistory = await _manager.AddAsMostRecentAsync(repoToAdd);
+
+        newHistory.Should().HaveCount(5);
+        newHistory[0].Path.Should().Be(repoToAdd);
+    }
+
     [Platform(Include = "Win", Reason = "Uses Windows path syntax (drive letters, backslashes, UNC or WSL paths)")]
     [Test]
     public async Task AddAsMostRecentAsync_should_move_existing_path_as_top_entry()
@@ -65,6 +85,27 @@ public class LocalRepositoryManagerTests
             new Repository("path4\\"),
             new Repository(repoToAdd),
             new Repository("path5\\"),
+        ];
+        _repositoryStorage.Load(KeyRecentHistory).Returns(x => history);
+
+        IList<Repository> newHistory = await _manager.AddAsMostRecentAsync(repoToAdd);
+
+        newHistory.Should().HaveCount(5);
+        newHistory[0].Path.Should().Be(repoToAdd);
+    }
+
+    [Platform(Exclude = "Win", Reason = "POSIX twin of a Windows-only test")]
+    [Test]
+    public async Task AddAsMostRecentAsync_should_move_existing_path_as_top_entry_posix()
+    {
+        const string repoToAdd = "path to add/";
+        List<Repository> history =
+        [
+            new Repository("path1/"),
+            new Repository("path3/"),
+            new Repository("path4/"),
+            new Repository(repoToAdd),
+            new Repository("path5/"),
         ];
         _repositoryStorage.Load(KeyRecentHistory).Returns(x => history);
 
@@ -97,6 +138,29 @@ public class LocalRepositoryManagerTests
         newHistory[4].Path.Should().Be(repoToAdd);
     }
 
+    [Platform(Exclude = "Win", Reason = "POSIX twin of a Windows-only test")]
+    [Test]
+    public async Task AddAsMostRecentAsync_should_move_only_first_existing_path_as_top_entry_posix()
+    {
+        const string repoToAdd = "path to add/";
+        List<Repository> history =
+        [
+            new Repository("path1/"),
+            new Repository("path3/"),
+            new Repository(repoToAdd),
+            new Repository("path4/"),
+            new Repository(repoToAdd),
+            new Repository("path5/"),
+        ];
+        _repositoryStorage.Load(KeyRecentHistory).Returns(x => history);
+
+        IList<Repository> newHistory = await _manager.AddAsMostRecentAsync(repoToAdd);
+
+        newHistory.Should().HaveCount(6);
+        newHistory[0].Path.Should().Be(repoToAdd);
+        newHistory[4].Path.Should().Be(repoToAdd);
+    }
+
     [Platform(Include = "Win", Reason = "Uses Windows path syntax (drive letters, backslashes, UNC or WSL paths)")]
     [Test]
     public async Task AddAsMostRecentAsync_should_not_move_if_path_already_as_top_entry()
@@ -109,6 +173,28 @@ public class LocalRepositoryManagerTests
             new Repository("path3\\"),
             new Repository("path4\\"),
             new Repository("path5\\"),
+        ];
+        _repositoryStorage.Load(KeyRecentHistory).Returns(x => history);
+
+        IList<Repository> newHistory = await _manager.AddAsMostRecentAsync(repoToAdd);
+
+        newHistory.Should().HaveCount(5);
+        newHistory[0].Path.Should().Be(repoToAdd);
+        _repositoryStorage.DidNotReceive().Save(KeyRecentHistory, Arg.Any<IList<Repository>>());
+    }
+
+    [Platform(Exclude = "Win", Reason = "POSIX twin of a Windows-only test")]
+    [Test]
+    public async Task AddAsMostRecentAsync_should_not_move_if_path_already_as_top_entry_posix()
+    {
+        const string repoToAdd = "path to add/";
+        List<Repository> history =
+        [
+            new Repository(repoToAdd),
+            new Repository("path1/"),
+            new Repository("path3/"),
+            new Repository("path4/"),
+            new Repository("path5/"),
         ];
         _repositoryStorage.Load(KeyRecentHistory).Returns(x => history);
 
