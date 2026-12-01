@@ -51,6 +51,37 @@ public static class AppResources
     /// <summary>The diff font size.</summary>
     public const string DiffFontSizeKey = "GE.FontSize.Diff";
 
+    /// <summary>Button background.</summary>
+    public const string ButtonBackgroundKey = "GE.Button.Background";
+
+    /// <summary>Button text.</summary>
+    public const string ButtonForegroundKey = "GE.Button.Foreground";
+
+    /// <summary>Button border.</summary>
+    public const string ButtonBorderKey = "GE.Button.Border";
+
+    /// <summary>Border of the default (accept) and of the focused button.</summary>
+    public const string ButtonBorderDefaultKey = "GE.Button.BorderDefault";
+
+    /// <summary>Background of an editable input (Window).</summary>
+    public const string InputBackgroundKey = "GE.Input.Background";
+
+    /// <summary>Border of the focused input.</summary>
+    public const string InputBorderFocusKey = "GE.Input.BorderFocus";
+
+    /// <summary>Check box tick.</summary>
+    public const string CheckGlyphKey = "GE.Check.Glyph";
+
+    /// <summary>Background of a dialog's button band.</summary>
+    public const string DialogFooterBackgroundKey = "GE.Dialog.FooterBackground";
+
+    /// <summary>Width of the default-button and focused-button border (Thickness).</summary>
+    public const string CueThicknessKey = "GE.Cue.Thickness";
+
+    /// <summary>Width of the focused input's border (Thickness).</summary>
+    public const string InputFocusThicknessKey = "GE.Input.FocusThickness";
+
+    private const double CueWidth = 2;
     private const string SmallFontSizeKey = "FontSizeSmall";
     private const string LargeFontSizeKey = "FontSizeLarge";
     private const double SmallRatio = 0.917;
@@ -108,6 +139,8 @@ public static class AppResources
             resources[name + BrushSuffix] = new SolidColorBrush(ToMedia(color));
         }
 
+        ApplyControlTokens(resources, theme.IsDark ? ControlTokens.Dark : ControlTokens.Light, highContrast, Sys(KnownColor.ControlText), window, control);
+
         foreach (KnownColor name in Enum.GetValues<KnownColor>().Where(IsThemedSystemColor))
         {
             DrawingColor color = name switch
@@ -133,6 +166,55 @@ public static class AppResources
         }
 
         return theme.IsDark ? ThemeVariant.Dark : ThemeVariant.Light;
+    }
+
+    /// <summary>
+    ///  Sets the per-state brushes of buttons, inputs, check boxes and the dialog footer (<c>GE.Button.*</c>,
+    ///  <c>GE.Input.*</c>, <c>GE.Check.*</c>, <c>GE.Dialog.*</c>) and the cue thicknesses. With high contrast (D45):
+    ///  text at 7:1, ordinary borders in ControlText, and the default-button and focused-input borders in the accent
+    ///  at 3:1 and 2 px wide, so they still differ from ordinary borders.
+    /// </summary>
+    private static void ApplyControlTokens(IResourceDictionary resources, ControlTokens tokens, bool highContrast, DrawingColor controlText, DrawingColor window, DrawingColor control)
+    {
+        DrawingColor Text(DrawingColor background) => highContrast ? ContrastAdjuster.EnsureContrast(controlText, background, ContrastAdjuster.NormalTextRatio) : controlText;
+        DrawingColor Border(DrawingColor border) => highContrast ? Text(control) : border;
+        DrawingColor Cue(DrawingColor accent, DrawingColor background) => highContrast ? ContrastAdjuster.EnsureContrast(accent, background, ContrastAdjuster.NonTextRatio) : accent;
+
+        void Brush(string key, DrawingColor color) => resources[key] = new SolidColorBrush(ToMedia(color));
+
+        Brush(ButtonBackgroundKey, tokens.ButtonBackground);
+        Brush(ButtonForegroundKey, Text(tokens.ButtonBackground));
+        Brush(ButtonBorderKey, Border(tokens.ButtonBorder));
+        Brush("GE.Button.BackgroundHover", tokens.ButtonBackgroundHover);
+        Brush("GE.Button.BorderHover", Cue(tokens.ButtonBorderHover, tokens.ButtonBackgroundHover));
+        Brush("GE.Button.BackgroundPressed", tokens.ButtonBackgroundPressed);
+        Brush("GE.Button.BorderPressed", Cue(tokens.ButtonBorderPressed, tokens.ButtonBackgroundPressed));
+        Brush("GE.Button.BackgroundDisabled", tokens.ButtonBackgroundDisabled);
+        Brush("GE.Button.BorderDisabled", tokens.ButtonBorderDisabled);
+
+        // Disabled text is never adjusted, so enabled and disabled stay apart (D45).
+        Brush("GE.Button.ForegroundDisabled", tokens.ButtonTextDisabled);
+        Brush(ButtonBorderDefaultKey, Cue(tokens.ButtonBorderDefault, tokens.ButtonBackground));
+        Brush(InputBackgroundKey, window);
+        Brush("GE.Input.Foreground", Text(window));
+        Brush("GE.Input.BackgroundReadOnly", control);
+        Brush("GE.Input.Border", Border(tokens.InputBorder));
+        Brush("GE.Input.BorderHover", highContrast ? Text(window) : tokens.InputBorderHover);
+        Brush(InputBorderFocusKey, Cue(tokens.InputBorderFocus, window));
+        Brush("GE.Input.BackgroundDisabled", control);
+        Brush("GE.Input.BorderDisabled", tokens.InputBorderDisabled);
+        Brush("GE.Check.Background", window);
+        Brush("GE.Check.Border", Border(tokens.CheckBorder));
+        Brush("GE.Check.BorderHover", Cue(tokens.CheckBorderHover, window));
+        Brush(CheckGlyphKey, highContrast ? Text(window) : tokens.CheckGlyph);
+        Brush("GE.Check.GlyphDisabled", tokens.CheckGlyphDisabled);
+        Brush(DialogFooterBackgroundKey, tokens.DialogFooterBackground);
+        Brush("GE.Dialog.FooterDivider", tokens.DialogFooterDivider);
+
+        // The default and focused button: "1 px accent border + inner 1 px" (§5.1) = 2 px. A focused input: 1 px accent,
+        // 2 px with high contrast so it differs from the ControlText borders around it.
+        resources[CueThicknessKey] = new Thickness(CueWidth);
+        resources[InputFocusThicknessKey] = new Thickness(highContrast ? CueWidth : 1);
     }
 
     /// <summary>Applies the fonts and the scroll-bar behaviour to <paramref name="resources"/>.</summary>

@@ -50,7 +50,9 @@ public static class Screenshots
         byte[] pixel = new byte[4];
         System.Runtime.InteropServices.Marshal.Copy(buffer.Address + offset, pixel, 0, 4);
 
-        // Skia renders BGRA (premultiplied; opaque pixels are unaffected).
-        return Color.FromArgb(pixel[3], pixel[2], pixel[1], pixel[0]);
+        // Opaque pixels are unaffected by premultiplication; the channel order depends on the frame's format.
+        return buffer.Format == global::Avalonia.Platform.PixelFormat.Bgra8888
+            ? Color.FromArgb(pixel[3], pixel[2], pixel[1], pixel[0])
+            : Color.FromArgb(pixel[3], pixel[0], pixel[1], pixel[2]);
     }
 }

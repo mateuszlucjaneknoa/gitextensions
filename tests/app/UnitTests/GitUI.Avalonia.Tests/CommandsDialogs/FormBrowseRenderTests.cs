@@ -32,7 +32,8 @@ public sealed class FormBrowseRenderTests
         using WriteableBitmap frame = Screenshots.Capture(window);
 
         new FileInfo(path).Length.Should().BePositive();
-        Color expected = GitUI.Theming.ThemeSystemColors.Resolve(settings, KnownColor.Control);
+        // The main window is on Window, as WinForms FormBrowse.BackColor (design §1.3).
+        Color expected = GitUI.Theming.ThemeSystemColors.Resolve(settings, KnownColor.Window);
         Color actual = Screenshots.GetPixel(frame, frame.PixelSize.Width / 2, frame.PixelSize.Height / 2);
         Math.Abs(actual.R - expected.R).Should().BeLessThanOrEqualTo(TolerancePerChannel);
         Math.Abs(actual.G - expected.G).Should().BeLessThanOrEqualTo(TolerancePerChannel);
