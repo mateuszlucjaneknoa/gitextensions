@@ -151,7 +151,9 @@ public class GitVersion : IComparable<GitVersion>, IGitVersion
 
     public bool IsUnknown => this == _unknown;
 
-    /// <inheritdoc/>
+    /// <summary>
+    ///  Gets whether this version is at least <see cref="LastVersionWithoutKnownLimitations"/>; an unknown version counts as supported.
+    /// </summary>
     public bool IsSupported => IsUnknown || this >= LastVersionWithoutKnownLimitations;
 
     public bool SupportAmendCommits => this >= _v2_32_0;
