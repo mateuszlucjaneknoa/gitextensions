@@ -1,4 +1,5 @@
-using System.Diagnostics.CodeAnalysis;
+﻿using System.Diagnostics.CodeAnalysis;
+using System.Drawing;
 using System.Globalization;
 using GitExtensions.Extensibility.Configurations;
 
@@ -111,10 +112,17 @@ public abstract class SettingsSource : IConfigValueStore
         SetValue(name, stringValue);
     }
 
-    [return: NotNullIfNotNull("defaultValue")]
-    public Font? GetFont(string name, Font? defaultValue) => FontParser.Parse(GetValue(name), defaultValue!);
+    /// <summary>
+    ///  Gets a font setting, or <paramref name="defaultValue"/> if it is not set or invalid.
+    ///  <see langword="null"/> means the platform's default font, resolved by the front end.
+    /// </summary>
+    [return: NotNullIfNotNull(nameof(defaultValue))]
+    public FontDescriptor? GetFont(string name, FontDescriptor? defaultValue = null) => FontParser.Parse(GetValue(name), defaultValue);
 
-    public void SetFont(string name, Font? value) => SetValue(name, value?.AsString());
+    /// <summary>
+    ///  Sets a font setting; <see langword="null"/> removes it, so the platform's default font is used.
+    /// </summary>
+    public void SetFont(string name, FontDescriptor? value) => SetValue(name, value?.AsString());
 
     public Color GetColor(string name, Color defaultValue)
     {

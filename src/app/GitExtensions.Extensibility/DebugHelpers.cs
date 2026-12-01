@@ -53,6 +53,10 @@ public static class DebugHelpers
         }
     }
 
+    private const string TestHostName = "testhost";
+
+    // On Windows the test host is an apphost (testhost.exe); on Linux and macOS it runs as "dotnet testhost.dll".
     private static bool IsTestRunning
-        => Application.ExecutablePath.EndsWith("testhost.exe");
+        => string.Equals(Path.GetFileNameWithoutExtension(Environment.ProcessPath), TestHostName, StringComparison.OrdinalIgnoreCase)
+            || string.Equals(System.Reflection.Assembly.GetEntryAssembly()?.GetName().Name, TestHostName, StringComparison.OrdinalIgnoreCase);
 }

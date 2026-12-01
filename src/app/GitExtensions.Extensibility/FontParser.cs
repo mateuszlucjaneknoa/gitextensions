@@ -1,19 +1,28 @@
-using System.Globalization;
+﻿using System.Globalization;
 
 namespace GitExtensions.Extensibility;
 
+/// <summary>
+///  Converts a <see cref="FontDescriptor"/> to and from its settings text, <c>Family;size;_IC_;bold;italic</c>.
+/// </summary>
 public static class FontParser
 {
     private const string InvariantCultureId = "_IC_";
 
-    public static string AsString(this Font value)
+    /// <summary>
+    ///  Returns the settings text of <paramref name="value"/>.
+    /// </summary>
+    public static string AsString(this FontDescriptor value)
     {
         ArgumentNullException.ThrowIfNull(value);
         return string.Format(CultureInfo.InvariantCulture,
-            "{0};{1};{2};{3};{4}", value.FontFamily.Name, value.Size, InvariantCultureId, value.Bold ? 1 : 0, value.Italic ? 1 : 0);
+            "{0};{1};{2};{3};{4}", value.Family, value.SizeInPoints, InvariantCultureId, value.Bold ? 1 : 0, value.Italic ? 1 : 0);
     }
 
-    public static Font Parse(this string? value, Font defaultValue)
+    /// <summary>
+    ///  Parses settings text, or returns <paramref name="defaultValue"/> if the text is empty or invalid.
+    /// </summary>
+    public static FontDescriptor? Parse(this string? value, FontDescriptor? defaultValue)
     {
         if (string.IsNullOrWhiteSpace(value))
         {
@@ -39,10 +48,15 @@ public static class FontParser
                 fontSize = fontSize.Replace(".", CultureInfo.InvariantCulture.NumberFormat.NumberDecimalSeparator);
             }
 
-            FontStyle fontStyle = parts.Length > 3 && parts[3] == "1" ? FontStyle.Bold : FontStyle.Regular;
-            fontStyle |= parts.Length > 4 && parts[4] == "1" ? FontStyle.Italic : FontStyle.Regular;
+            bool bold = parts.Length > 3 && parts[3] == "1";
+            bool italic = parts.Length > 4 && parts[4] == "1";
+            float size = float.Parse(fontSize, CultureInfo.InvariantCulture);
+            if (string.IsNullOrWhiteSpace(parts[0]) || !float.IsFinite(size) || size <= 0)
+            {
+                return defaultValue;
+            }
 
-            return new Font(parts[0], float.Parse(fontSize, CultureInfo.InvariantCulture), fontStyle);
+            return new FontDescriptor(parts[0], size, bold, italic);
         }
         catch
         {

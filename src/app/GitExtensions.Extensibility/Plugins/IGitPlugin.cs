@@ -11,7 +11,10 @@ public interface IGitPlugin
 
     string? Description { get; }
 
-    Image? Icon { get; }
+    /// <summary>
+    ///  Gets the plugin's icon as PNG-encoded bytes, or <see langword="null"/> if it has none. The host creates the bitmap.
+    /// </summary>
+    ReadOnlyMemory<byte>? Icon { get; }
 
     IGitPluginSettingsContainer? SettingsContainer { get; set; }
 
@@ -24,7 +27,7 @@ public interface IGitPlugin
     void Unregister(IGitUICommands gitUiCommands);
 
     /// <summary>
-    /// Runs the plugin and returns whether the RevisionGrid should be refreshed.
+    ///  Runs the plugin, which may show its UI, and returns whether the RevisionGrid should be refreshed.
     /// </summary>
-    bool Execute(GitUIEventArgs args);
+    Task<bool> ExecuteAsync(GitUIEventArgs args);
 }
