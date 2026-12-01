@@ -37,6 +37,9 @@ public sealed class PortalDesktopSettings : IDesktopSettings
     {
         _portal = portal;
         _timeout = timeout;
+
+        // Subscribed once, however often LoadAsync runs.
+        _portal.SettingChanged += OnSettingChanged;
     }
 
     /// <inheritdoc/>
@@ -123,7 +126,6 @@ public sealed class PortalDesktopSettings : IDesktopSettings
 
     private async Task LoadCoreAsync(CancellationToken cancellationToken)
     {
-        _portal.SettingChanged += OnSettingChanged;
         await _portal.ConnectAsync(cancellationToken).ConfigureAwait(false);
         foreach ((string ns, string key) in Keys)
         {

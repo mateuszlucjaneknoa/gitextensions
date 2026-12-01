@@ -24,7 +24,7 @@ namespace GitUI.AvaloniaTests.Startup;
 public sealed class AppStartupTests
 {
     private const string TranslationKey = "translation";
-    private static readonly TimeSpan _waitLimit = TimeSpan.FromSeconds(10);
+    private const int DispatcherPasses = 5;
     private static readonly DesktopEnvironment _linux = new(DesktopPlatform.Linux);
 
     private AppStartup? _startup;
@@ -63,19 +63,37 @@ public sealed class AppStartupTests
         return lifetime;
     }
 
-    private static MessageBoxWindow WaitForMessageBox(MessageBoxService service)
+    private static MessageBoxWindow WaitForMessageBox(MessageBoxService service, Action trigger)
     {
         MessageBoxWindow? opened = null;
         service.Opened += (_, box) => opened = box;
-        DateTime limit = DateTime.UtcNow + _waitLimit;
-        while (opened is null && DateTime.UtcNow < limit)
+        trigger();
+        Pump();
+        return opened ?? throw new InvalidOperationException("No message box opened.");
+    }
+
+    // Everything here runs on the UI thread; a fixed number of dispatcher passes is enough (no clock).
+    private static void Pump()
+    {
+        for (int i = 0; i < DispatcherPasses; i++)
         {
             Dispatcher.UIThread.RunJobs();
-            Thread.Sleep(10);
         }
-
-        return opened ?? throw new TimeoutException("No message box opened.");
     }
+
+    // TaskManager.UnhandledException, raised on the UI thread as TaskManager does for a failed fire-and-forget task.
+    private static void Report(Exception exception)
+        => ThreadHelper.JoinableTaskFactory.Run(() => ThreadHelper.CreateTaskManager().ReportExceptionOnMainThreadAsync(exception));
+
+    private AppStartup CreateWith(IMessageBoxService messageBoxes)
+        => _startup = new AppStartup(
+            Application.Current!,
+            _linux,
+            new StaticDesktopSettings(DesktopPreferences.Default),
+            () => GitVersion(true),
+            new CommandLine(),
+            AppContext.BaseDirectory,
+            (_, _) => messageBoxes);
 
     private AppStartup Create(DesktopEnvironment? environment = null, bool gitSupported = true)
         => _startup = new AppStartup(
@@ -88,7 +106,7 @@ public sealed class AppStartupTests
 
     [AvaloniaTest]
     [TestCase("Spanish", "Git Extensiones", "Fecha")]
-    [TestCase("German", "Git Extensions", "Datum")]
+    [TestCase("Turkish", "Git Extensions (Uygulamaları)", "Tarih")]
     [TestCase("", "Git Extensions", "Date")]
     public void Run_should_open_the_main_window_in_the_configured_language(string translation, string title, string date)
     {
@@ -126,19 +144,14 @@ public sealed class AppStartupTests
         MessageBoxWindow? opened = null;
 
         _startup!.Run(lifetime);
-        opened = WaitForMessageBox(_startup.MessageBoxes!);
+        opened = WaitForMessageBox(_startup.MessageBoxes!, () => { });
 
         _startup.MainWindow.Should().BeNull();
         lifetime.ShutdownMode.Should().Be(ShutdownMode.OnExplicitShutdown);
         opened.Owner.Should().BeNull();
         opened.WindowStartupLocation.Should().Be(WindowStartupLocation.CenterScreen);
         opened.Choose(MessageBoxResult.OK);
-        DateTime limit = DateTime.UtcNow + _waitLimit;
-        while (lifetime.ReceivedCalls().All(call => call.GetMethodInfo().Name != nameof(IClassicDesktopStyleApplicationLifetime.Shutdown)) && DateTime.UtcNow < limit)
-        {
-            Dispatcher.UIThread.RunJobs();
-            Thread.Sleep(10);
-        }
+        Pump();
 
         lifetime.Received().Shutdown(-1);
     }
@@ -165,15 +178,64 @@ public sealed class AppStartupTests
     }
 
     [AvaloniaTest]
-    public void An_unhandled_background_exception_should_be_shown()
+    public void An_unhandled_exception_should_be_shown()
     {
         Create().Run(Lifetime());
 
-        ThreadHelper.FileAndForget(() => throw new InvalidOperationException("boom"));
-        MessageBoxWindow box = WaitForMessageBox(_startup!.MessageBoxes!);
+        MessageBoxWindow box = WaitForMessageBox(_startup!.MessageBoxes!, () => Report(new InvalidOperationException("boom")));
 
         box.GetLogicalDescendants().OfType<SelectableTextBlock>().Single().Text.Should().Contain("boom");
         box.Choose(MessageBoxResult.OK);
+    }
+
+    [AvaloniaTest]
+    public void Unhandled_exceptions_should_open_one_box_at_a_time_and_trace_the_rest()
+    {
+        IMessageBoxService boxes = Substitute.For<IMessageBoxService>();
+        TaskCompletionSource<MessageBoxResult> open = new();
+        boxes.ShowAsync(default, default!, default!, default, default, default, default).ReturnsForAnyArgs(open.Task);
+        CreateWith(boxes).Run(Lifetime());
+
+        Report(new InvalidOperationException("first"));
+        Report(new InvalidOperationException("second"));
+        Report(new InvalidOperationException("third"));
+        Pump();
+
+        boxes.ReceivedWithAnyArgs(1).ShowAsync(default, default!, default!, default, default, default, default);
+        open.SetResult(MessageBoxResult.OK);
+        Pump();
+        Report(new InvalidOperationException("after the box closed"));
+        Pump();
+        boxes.ReceivedWithAnyArgs(2).ShowAsync(default, default!, default!, default, default, default, default);
+    }
+
+    [AvaloniaTest]
+    public void A_message_box_that_fails_should_only_be_traced_and_not_report_itself_again()
+    {
+        IMessageBoxService boxes = Substitute.For<IMessageBoxService>();
+        boxes.ShowAsync(default, default!, default!, default, default, default, default)
+            .ReturnsForAnyArgs(_ => Task.FromException<MessageBoxResult>(new InvalidOperationException("the box failed")));
+        CreateWith(boxes).Run(Lifetime());
+
+        Report(new InvalidOperationException("boom"));
+        Pump();
+
+        // A failure that went back to TaskManager.UnhandledException would call ShowAsync again, and again.
+        boxes.ReceivedWithAnyArgs(1).ShowAsync(default, default!, default!, default, default, default, default);
+    }
+
+    [AvaloniaTest]
+    public async Task Start_should_let_background_work_switch_back_to_the_UI_thread()
+    {
+        Create().Run(Lifetime());
+
+        bool onUIThread = await Task.Run(async () =>
+        {
+            await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync();
+            return Dispatcher.UIThread.CheckAccess();
+        });
+
+        onUIThread.Should().BeTrue();
     }
 
     [AvaloniaTest]

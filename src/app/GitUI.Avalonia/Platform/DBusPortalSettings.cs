@@ -26,29 +26,42 @@ public sealed class DBusPortalSettings : IPortalSettings
     public async Task ConnectAsync(CancellationToken cancellationToken)
     {
         string address = DBusAddress.Session ?? throw new InvalidOperationException("No D-Bus session bus.");
-        _connection = new DBusConnection(address);
-        await _connection.ConnectAsync().AsTask().WaitAsync(cancellationToken).ConfigureAwait(false);
-        _subscription = await _connection.WatchSignalAsync(
-            Destination,
-            ObjectPath,
-            Interface,
-            SettingChangedSignal,
-            static (Message message, object? state) =>
-            {
-                Reader reader = message.GetBodyReader();
-                return (reader.ReadString(), reader.ReadString(), ToObject(reader.ReadVariantValue()));
-            },
-            (Notification<(string Namespace, string Key, object? Value)> notification) =>
-            {
-                if (notification.HasValue)
+        DBusConnection connection = new(address);
+        try
+        {
+            await connection.ConnectAsync().AsTask().WaitAsync(cancellationToken).ConfigureAwait(false);
+            IDisposable subscription = await connection.WatchSignalAsync(
+                Destination,
+                ObjectPath,
+                Interface,
+                SettingChangedSignal,
+                static (Message message, object? state) =>
                 {
-                    (string ns, string key, object? value) = notification.Value;
-                    SettingChanged?.Invoke(ns, key, value);
-                }
-            },
-            ObserverFlags.None,
-            emitOnCapturedContext: false,
-            this).AsTask().WaitAsync(cancellationToken).ConfigureAwait(false);
+                    Reader reader = message.GetBodyReader();
+                    return (reader.ReadString(), reader.ReadString(), ToObject(reader.ReadVariantValue()));
+                },
+                (Notification<(string Namespace, string Key, object? Value)> notification) =>
+                {
+                    if (notification.HasValue)
+                    {
+                        (string ns, string key, object? value) = notification.Value;
+                        SettingChanged?.Invoke(ns, key, value);
+                    }
+                },
+                ObserverFlags.None,
+                emitOnCapturedContext: false,
+                this).AsTask().WaitAsync(cancellationToken).ConfigureAwait(false);
+
+            await DisposeAsync().ConfigureAwait(false);
+            _connection = connection;
+            _subscription = subscription;
+        }
+        catch
+        {
+            // Timed out or failed: do not leave a half-open connection behind (disposing also ends a pending connect).
+            connection.Dispose();
+            throw;
+        }
     }
 
     /// <inheritdoc/>
@@ -83,6 +96,8 @@ public sealed class DBusPortalSettings : IPortalSettings
     {
         _subscription?.Dispose();
         _connection?.Dispose();
+        _subscription = null;
+        _connection = null;
         return ValueTask.CompletedTask;
     }
 
