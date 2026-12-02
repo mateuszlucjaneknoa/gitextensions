@@ -21,4 +21,9 @@
     <Using Include="System.Drawing" />
   </ItemGroup>
 
+  <!-- WinForms reference dumps (GE-012 AC1/AC3), generated from the reference commit; see each file's header. -->
+  <ItemGroup>
+    <None Include="CommandsDialogs\Reference\*.txt" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>

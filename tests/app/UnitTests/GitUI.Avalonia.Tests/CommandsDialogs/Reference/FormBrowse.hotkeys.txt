@@ -1,0 +1,103 @@
+# WinForms reference dump: FormBrowse and RevisionGrid hotkey defaults
+# Reference commit: ae47bb2a6 (read with git show; the working tree is never read)
+# Generator: .scrum/tools/winforms-dump/dump-formbrowse.cs (not committed, G34), SHA-256 be2276ad01dcefa0d95f063a7e4a5bed57da9aa680a3ac69f7f826c82ff98895
+# Command: dotnet run .scrum/tools/winforms-dump/dump-formbrowse.cs -- <repository> <output folder>
+# Sources:
+#   src/app/GitUI/Hotkey/HotkeySettingsManager.cs: Hk(FormBrowse.Command.X, …) and Hk(RevisionGridControl.Command.X, …), constants resolved
+# Format: owner<TAB>command<TAB>gesture (Avalonia KeyGesture; empty = no default)
+# Do not edit by hand; regenerate. Lines starting with # are comments.
+FormBrowse	AddNotes	Ctrl+Shift+N
+FormBrowse	CheckoutBranch	Ctrl+OemPeriod
+FormBrowse	CloseRepository	Ctrl+W
+FormBrowse	Commit	Ctrl+Space
+FormBrowse	CreateBranch	Ctrl+B
+FormBrowse	CreateTag	Ctrl+T
+FormBrowse	EditFile	F4
+FormBrowse	FindFileInSelectedCommit	Ctrl+Shift+F
+FormBrowse	FocusLeftPanel	Ctrl+D0
+FormBrowse	FocusRevisionGrid	Ctrl+D1
+FormBrowse	FocusCommitInfo	Ctrl+D2
+FormBrowse	FocusDiff	Ctrl+D3
+FormBrowse	FocusFileTree	Ctrl+D4
+FormBrowse	FocusGpgInfo	Ctrl+D5
+FormBrowse	FocusGitConsole	Ctrl+D6
+FormBrowse	FocusBuildServerStatus	Ctrl+D7
+FormBrowse	FocusOutputHistoryAndToggleIfPanel	Ctrl+D9
+FormBrowse	FocusNextTab	Ctrl+Tab
+FormBrowse	FocusPrevTab	Ctrl+Shift+Tab
+FormBrowse	FocusFilter	Ctrl+E
+FormBrowse	GitBash	Ctrl+G
+FormBrowse	GitGui	
+FormBrowse	GitGitK	
+FormBrowse	GoToChild	Ctrl+N
+FormBrowse	GoToParent	Ctrl+P
+FormBrowse	GoToSubmodule	
+FormBrowse	GoToSuperproject	
+FormBrowse	ManageWorkTrees	Ctrl+Alt+W
+FormBrowse	MergeBranches	Ctrl+M
+FormBrowse	OpenAsTempFile	Ctrl+F3
+FormBrowse	OpenAsTempFileWith	Ctrl+Shift+F3
+FormBrowse	OpenCommitsWithDifftool	
+FormBrowse	OpenRepo	Ctrl+O
+FormBrowse	OpenSettings	Ctrl+OemComma
+FormBrowse	OpenWithDifftool	F3
+FormBrowse	OpenWithDifftoolFirstToLocal	Alt+F3
+FormBrowse	OpenWithDifftoolSelectedToLocal	Shift+Alt+F3
+FormBrowse	PullOrFetch	Ctrl+Down
+FormBrowse	Push	Ctrl+Up
+FormBrowse	QuickFetch	Ctrl+Shift+Down
+FormBrowse	QuickPull	Ctrl+Shift+P
+FormBrowse	QuickPullOrFetch	F8
+FormBrowse	QuickPush	Ctrl+Shift+Up
+FormBrowse	Rebase	Ctrl+Shift+E
+FormBrowse	Stash	Ctrl+Alt+Up
+FormBrowse	StashPop	Ctrl+Alt+Down
+FormBrowse	StashStaged	Ctrl+Shift+Alt+Up
+FormBrowse	ToggleBetweenArtificialAndHeadCommits	Ctrl+OemBackslash
+FormBrowse	ToggleLeftPanel	Ctrl+Alt+C
+RevisionGridControl	CompareSelectedCommits	
+RevisionGridControl	CompareToBase	Ctrl+R
+RevisionGridControl	CompareToBranch	
+RevisionGridControl	CompareToCurrentBranch	
+RevisionGridControl	CompareToWorkingDirectory	Ctrl+D
+RevisionGridControl	CreateAmendCommit	
+RevisionGridControl	CreateFixupCommit	Ctrl+X
+RevisionGridControl	CreateSquashCommit	Ctrl+Shift+X
+RevisionGridControl	DeleteRef	Delete
+RevisionGridControl	GoToChild	Ctrl+N
+RevisionGridControl	GoToCommit	Ctrl+Shift+G
+RevisionGridControl	GoToFirstParent	Ctrl+Left
+RevisionGridControl	GoToLastParent	Ctrl+Right
+RevisionGridControl	GoToMergeBase	Ctrl+Shift+K
+RevisionGridControl	GoToParent	Ctrl+P
+RevisionGridControl	NavigateBackward	Alt+Left
+RevisionGridControl	NavigateBackward_AlternativeHotkey	BrowserBack
+RevisionGridControl	NavigateForward	Alt+Right
+RevisionGridControl	NavigateForward_AlternativeHotkey	BrowserForward
+RevisionGridControl	NextQuickSearch	Alt+Down
+RevisionGridControl	OpenCommitsWithDifftool	
+RevisionGridControl	PrevQuickSearch	Alt+Up
+RevisionGridControl	RenameRef	F2
+RevisionGridControl	ResetRevisionPathFilter	Ctrl+Shift+H
+RevisionGridControl	ResetRevisionFilter	Ctrl+Shift+I
+RevisionGridControl	RevisionFilter	Ctrl+I
+RevisionGridControl	SelectAsBaseToCompare	Ctrl+L
+RevisionGridControl	SelectCurrentRevision	Ctrl+Shift+C
+RevisionGridControl	SelectNextForkPointAsDiffBase	Ctrl+K
+RevisionGridControl	ShowAllBranches	Ctrl+Shift+A
+RevisionGridControl	ShowCurrentBranchOnly	Ctrl+Shift+U
+RevisionGridControl	ShowFilteredBranches	Ctrl+Shift+T
+RevisionGridControl	ShowFirstParent	Ctrl+Shift+S
+RevisionGridControl	ShowReflogReferences	Ctrl+Shift+L
+RevisionGridControl	ShowRemoteBranches	Ctrl+Shift+R
+RevisionGridControl	ToggleAuthorDateCommitDate	
+RevisionGridControl	ToggleBetweenArtificialAndHeadCommits	Ctrl+OemBackslash
+RevisionGridControl	ToggleDrawNonRelativesGray	
+RevisionGridControl	ToggleHighlightSelectedBranch	Ctrl+Shift+B
+RevisionGridControl	ToggleOrderRevisionsByDate	
+RevisionGridControl	ToggleRevisionGraph	
+RevisionGridControl	ToggleShowGitNotes	
+RevisionGridControl	ToggleShowGitNotesColumn	
+RevisionGridControl	ToggleHideMergeCommits	Ctrl+Shift+M
+RevisionGridControl	ToggleShowRelativeDate	
+RevisionGridControl	ToggleShowTags	Ctrl+Alt+T

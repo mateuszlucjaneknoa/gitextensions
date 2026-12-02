@@ -1,6 +1,7 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:GitUI.CommandsDialogs"
+        xmlns:ge="using:GitUI.Avalonia.Controls"
         x:Class="GitUI.Avalonia.CommandsDialogs.FormBrowse"
         x:DataType="vm:FormBrowseViewModel"
         Title="Git Extensions"
@@ -8,15 +9,329 @@
         Width="923" Height="573"
         Background="{DynamicResource GE.Sys.Window}">
   <!--
-    The main window. GE-007 adds a temporary Help → About menu; GE-012 ports the WinForms FormBrowse frame into it.
+    The main window (WinForms FormBrowse) frame: the menu bar, the toolbars and the splitter layout; the panels are
+    placeholders until their ports. Names are the WinForms names (translation keys). The menu bar is generated from the
+    WinForms reference dump (FormBrowse.menu.txt in the tests); Navigate, View and Toolbars are filled in code, as WinForms
+    filled them. Windows-only items (PuTTY, §7.7) and the telemetry item (D8) are absent.
     Size: the WinForms ClientSize, as a starting size (platform fonts are larger, D50).
   -->
+  <Window.Styles>
+    <Style Selector="ge|ToolStrip">
+      <Setter Property="Margin" Value="0,0,6,0" />
+      <Setter Property="MinHeight" Value="25" />
+    </Style>
+    <Style Selector="ge|ToolStrip > Separator">
+      <Setter Property="Width" Value="1" />
+      <Setter Property="Margin" Value="3,4" />
+      <Setter Property="Background" Value="{DynamicResource GE.Sys.ControlDark}" />
+    </Style>
+    <Style Selector=":is(TemplatedControl).tool">
+      <Setter Property="IsTabStop" Value="False" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Padding" Value="3,2" />
+      <Setter Property="MinWidth" Value="23" />
+      <Setter Property="MinHeight" Value="22" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector=":is(TemplatedControl).tool Image">
+      <Setter Property="Width" Value="16" />
+      <Setter Property="Height" Value="16" />
+    </Style>
+    <Style Selector=":is(TemplatedControl).tool StackPanel">
+      <Setter Property="Orientation" Value="Horizontal" />
+      <Setter Property="Spacing" Value="3" />
+    </Style>
+    <Style Selector="TextBlock.placeholder">
+      <Setter Property="Foreground" Value="{DynamicResource GE.Sys.GrayText}" />
+      <Setter Property="HorizontalAlignment" Value="Center" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+  </Window.Styles>
   <DockPanel>
     <Menu x:Name="mainMenuStrip" DockPanel.Dock="Top">
+      <MenuItem x:Name="fileToolStripMenuItem" Header="_Start">
+        <MenuItem x:Name="initNewRepositoryToolStripMenuItem" Header="_Create new repository..." />
+        <MenuItem x:Name="openToolStripMenuItem" Header="_Open..." />
+        <MenuItem x:Name="tsmiFavouriteRepositories" Header="_Favorite repositories">
+          <MenuItem x:Name="toolStripMenuItem4" Header="..." />
+        </MenuItem>
+        <MenuItem x:Name="tsmiRecentRepositories" Header="_Recent repositories">
+          <MenuItem x:Name="toolStripMenuItem2" Header="..." />
+          <Separator />
+          <MenuItem x:Name="tsmiRecentRepositoriesClear" Header="Clear list" />
+        </MenuItem>
+        <Separator />
+        <MenuItem x:Name="cloneToolStripMenuItem" Header="C_lone repository..." />
+        <Separator />
+        <MenuItem x:Name="exitToolStripMenuItem" Header="E_xit" />
+      </MenuItem>
+      <MenuItem x:Name="dashboardToolStripMenuItem" Header="_Dashboard">
+        <MenuItem x:Name="refreshDashboardToolStripMenuItem" Header="_Refresh" />
+        <Separator />
+      </MenuItem>
+      <MenuItem x:Name="repositoryToolStripMenuItem" Header="_Repository">
+        <MenuItem x:Name="refreshToolStripMenuItem" Header="_Refresh" />
+        <MenuItem x:Name="fileExplorerToolStripMenuItem" Header="File E_xplorer" />
+        <Separator />
+        <MenuItem x:Name="manageRemoteRepositoriesToolStripMenuItem1" Header="Remo_te repositories..." />
+        <Separator />
+        <MenuItem x:Name="manageSubmodulesToolStripMenuItem" Header="Manage _submodules..." />
+        <MenuItem x:Name="updateAllSubmodulesToolStripMenuItem" Header="_Update all submodules" />
+        <MenuItem x:Name="synchronizeAllSubmodulesToolStripMenuItem" Header="Synchronize all su_bmodules" />
+        <Separator />
+        <MenuItem x:Name="manageWorktreeToolStripMenuItem" Header="Manage _worktrees..." />
+        <Separator />
+        <MenuItem x:Name="editgitignoreToolStripMenuItem1" Header="Edit .git_ignore" />
+        <MenuItem x:Name="editgitinfoexcludeToolStripMenuItem" Header="Edit .git/info/_exclude" />
+        <MenuItem x:Name="editGitAttributesToolStripMenuItem" Header="Edit .git_attributes" />
+        <MenuItem x:Name="editmailmapToolStripMenuItem" Header="Edit ._mailmap" />
+        <MenuItem x:Name="menuitemSparse" Header="Sparse Wor_king Copy" />
+        <Separator />
+        <MenuItem x:Name="gitMaintenanceToolStripMenuItem" Header="_Git maintenance">
+          <MenuItem x:Name="compressGitDatabaseToolStripMenuItem" Header="_Compress git database" />
+          <MenuItem x:Name="recoverLostObjectsToolStripMenuItem" Header="_Recover lost objects..." />
+          <MenuItem x:Name="deleteIndexLockToolStripMenuItem" Header="_Delete index.lock" />
+          <MenuItem x:Name="editLocalGitConfigToolStripMenuItem" Header="_Edit .git/config" />
+        </MenuItem>
+        <MenuItem x:Name="repoSettingsToolStripMenuItem" Header="Rep_ository settings..." />
+        <Separator />
+        <MenuItem x:Name="closeToolStripMenuItem" Header="_Close (go to Dashboard)" />
+      </MenuItem>
+      <MenuItem x:Name="navigateToolStripMenuItem" Header="_Navigate" />
+      <MenuItem x:Name="viewToolStripMenuItem" Header="_View">
+        <!-- The revision grid's View items and a separator go before Toolbars (FormBrowseMenus). -->
+        <MenuItem x:Name="toolbarsMenuItem" Header="Toolbars" />
+      </MenuItem>
+      <MenuItem x:Name="commandsToolStripMenuItem" Header="_Commands">
+        <MenuItem x:Name="commitToolStripMenuItem" Header="_Commit..." />
+        <MenuItem x:Name="undoLastCommitToolStripMenuItem" Header="_Undo last commit..." />
+        <MenuItem x:Name="pullToolStripMenuItem" Header="Pull_/Fetch..." />
+        <MenuItem x:Name="pushToolStripMenuItem" Header="_Push..." />
+        <Separator />
+        <MenuItem x:Name="stashToolStripMenuItem" Header="Ma_nage stashes..." />
+        <MenuItem x:Name="resetToolStripMenuItem" Header="_Reset changes..." />
+        <MenuItem x:Name="cleanupToolStripMenuItem" Header="Clean _working directory..." />
+        <Separator />
+        <MenuItem x:Name="branchToolStripMenuItem" Header="Create _branch..." />
+        <MenuItem x:Name="deleteBranchToolStripMenuItem" Header="De_lete branch..." />
+        <MenuItem x:Name="checkoutBranchToolStripMenuItem" Header="Chec_kout branch..." />
+        <MenuItem x:Name="mergeBranchToolStripMenuItem" Header="_Merge branches..." />
+        <MenuItem x:Name="rebaseToolStripMenuItem" Header="R_ebase..." />
+        <MenuItem x:Name="runMergetoolToolStripMenuItem" Header="_Solve merge conflicts..." />
+        <Separator />
+        <MenuItem x:Name="tagToolStripMenuItem" Header="Create _tag..." />
+        <MenuItem x:Name="deleteTagToolStripMenuItem" Header="_Delete tag..." />
+        <Separator />
+        <MenuItem x:Name="cherryPickToolStripMenuItem" Header="Cherr_y pick..." />
+        <MenuItem x:Name="archiveToolStripMenuItem" Header="Archi_ve revision..." />
+        <MenuItem x:Name="checkoutToolStripMenuItem" Header="Check_out revision..." />
+        <MenuItem x:Name="bisectToolStripMenuItem" Header="B_isect..." />
+        <MenuItem x:Name="toolStripMenuItemReflog" Header="Show reflo_g..." />
+        <Separator />
+        <MenuItem x:Name="formatPatchToolStripMenuItem" Header="_Format patch..." />
+        <MenuItem x:Name="applyPatchToolStripMenuItem" Header="_Apply patch..." />
+        <MenuItem x:Name="patchToolStripMenuItem" Header="View patc_h file..." />
+      </MenuItem>
+      <MenuItem x:Name="_repositoryHostsToolStripMenuItem" Header="(Repository hosts)">
+        <MenuItem x:Name="_forkCloneRepositoryToolStripMenuItem" Header="_Fork/Clone repository..." />
+        <MenuItem x:Name="_viewPullRequestsToolStripMenuItem" Header="View _pull requests..." />
+        <MenuItem x:Name="_createPullRequestsToolStripMenuItem" Header="_Create pull requests..." />
+        <MenuItem x:Name="_addUpstreamRemoteToolStripMenuItem" Header="_Add upstream remote" />
+      </MenuItem>
+      <MenuItem x:Name="pluginsToolStripMenuItem" Header="_Plugins">
+        <MenuItem x:Name="pluginsLoadingToolStripMenuItem" Header="Loading..." />
+        <Separator />
+        <MenuItem x:Name="pluginSettingsToolStripMenuItem" Header="Plugins _settings..." />
+      </MenuItem>
+      <MenuItem x:Name="toolsToolStripMenuItem" Header="_Tools">
+        <MenuItem x:Name="gitBashToolStripMenuItem" Header="Git _bash" />
+        <MenuItem x:Name="gitGUIToolStripMenuItem" Header="Git _GUI" />
+        <MenuItem x:Name="kGitToolStripMenuItem" Header="Git_K" />
+        <Separator />
+        <MenuItem x:Name="gitcommandLogToolStripMenuItem" Header="Git _command log" />
+        <Separator />
+        <MenuItem x:Name="settingsToolStripMenuItem" Header="_Settings..." />
+      </MenuItem>
       <MenuItem x:Name="helpToolStripMenuItem" Header="_Help">
-        <MenuItem x:Name="aboutToolStripMenuItem" Header="_About" Command="{Binding ShowAboutCommand}" />
+        <MenuItem x:Name="userManualToolStripMenuItem" Header="User _manual" />
+        <MenuItem x:Name="changelogToolStripMenuItem" Header="_Changelog" />
+        <Separator />
+        <MenuItem x:Name="translateToolStripMenuItem" Header="_Translate" />
+        <Separator />
+        <MenuItem x:Name="donateToolStripMenuItem" Header="_Donate" />
+        <MenuItem x:Name="reportAnIssueToolStripMenuItem" Header="_Report an issue" />
+        <MenuItem x:Name="checkForUpdatesToolStripMenuItem" Header="Check for _updates" />
+        <MenuItem x:Name="aboutToolStripMenuItem" Header="_About" />
       </MenuItem>
     </Menu>
-    <Panel />
+
+    <!-- toolPanel: the three toolbars on one row (design §5.6); right-click shows or hides them. -->
+    <WrapPanel x:Name="toolPanel" DockPanel.Dock="Top" Orientation="Horizontal" Background="Transparent">
+      <ge:ToolStrip x:Name="ToolStripMain" Text="Standard">
+      <Button x:Name="RefreshButton" Classes="tool" ToolTip.Tip="Refresh"><Image Source="avares://GitUI.Avalonia/Resources/Icons/ReloadRevisions.png" /></Button>
+        <Separator />
+        <ToggleButton x:Name="toggleLeftPanel" Classes="tool" ToolTip.Tip="Toggle left panel" IsChecked="{Binding IsLeftPanelVisible}"><Image Source="avares://GitUI.Avalonia/Resources/Icons/LayoutSidebarLeft.png" /></ToggleButton>
+        <ToggleButton x:Name="toggleSplitViewLayout" Classes="tool" ToolTip.Tip="Toggle split view layout" IsChecked="{Binding ShowSplitViewLayout}"><Image Source="avares://GitUI.Avalonia/Resources/Icons/LayoutFooter.png" /></ToggleButton>
+        <SplitButton x:Name="menuCommitInfoPosition" Classes="tool" ToolTip.Tip="Commit info position" Command="{Binding CycleCommitInfoPositionCommand}">
+          <Image x:Name="menuCommitInfoPositionImage" Source="avares://GitUI.Avalonia/Resources/Icons/LayoutFooterTab.png" />
+          <SplitButton.Flyout>
+            <MenuFlyout Placement="BottomEdgeAlignedLeft">
+              <MenuItem x:Name="commitInfoBelowMenuItem" Header="Commit info _below graph" ToggleType="Radio" IsChecked="{Binding IsCommitInfoBelow, Mode=OneWay}" />
+              <MenuItem x:Name="commitInfoLeftwardMenuItem" Header="Commit info _left of graph" ToggleType="Radio" IsChecked="{Binding IsCommitInfoLeft, Mode=OneWay}" />
+              <MenuItem x:Name="commitInfoRightwardMenuItem" Header="Commit info _right of graph" ToggleType="Radio" IsChecked="{Binding IsCommitInfoRight, Mode=OneWay}" />
+            </MenuFlyout>
+          </SplitButton.Flyout>
+        </SplitButton>
+        <Separator />
+        <SplitButton x:Name="toolStripButtonLevelUp" Classes="tool" ToolTip.Tip="Submodules"><Image Source="avares://GitUI.Avalonia/Resources/Icons/SubmodulesManage.png" /><SplitButton.Flyout><MenuFlyout Placement="BottomEdgeAlignedLeft" /></SplitButton.Flyout></SplitButton>
+        <SplitButton x:Name="toolStripWorktrees" Classes="tool" ToolTip.Tip="Worktrees"><Image Source="avares://GitUI.Avalonia/Resources/Icons/WorkTree.png" /><SplitButton.Flyout><MenuFlyout Placement="BottomEdgeAlignedLeft" /></SplitButton.Flyout></SplitButton>
+        <SplitButton x:Name="_NO_TRANSLATE_WorkingDir" Classes="tool">
+          <StackPanel><Image Source="avares://GitUI.Avalonia/Resources/Icons/RepoOpen.png" /><TextBlock x:Name="workingDirText" /></StackPanel>
+          <SplitButton.Flyout><MenuFlyout Placement="BottomEdgeAlignedLeft" /></SplitButton.Flyout>
+        </SplitButton>
+        <SplitButton x:Name="branchSelect" Classes="tool" ToolTip.Tip="Change current branch">
+          <StackPanel><Image Source="avares://GitUI.Avalonia/Resources/Icons/Branch.png" /><TextBlock Text="Branch" /></StackPanel>
+          <SplitButton.Flyout><MenuFlyout Placement="BottomEdgeAlignedLeft" /></SplitButton.Flyout>
+        </SplitButton>
+        <Separator />
+        <SplitButton x:Name="toolStripButtonPull" Classes="tool">
+          <StackPanel><Image x:Name="toolStripButtonPullImage" Source="avares://GitUI.Avalonia/Resources/Icons/Pull.png" /><TextBlock Text="Pull" /></StackPanel>
+          <SplitButton.Flyout>
+            <MenuFlyout Placement="BottomEdgeAlignedLeft">
+              <MenuItem x:Name="pullToolStripMenuItem1" Header="Open _pull dialog..." />
+              <Separator />
+              <MenuItem x:Name="mergeToolStripMenuItem" Header="Pull - _merge" />
+              <MenuItem x:Name="rebaseToolStripMenuItem1" Header="Pull - _rebase" />
+              <MenuItem x:Name="fetchToolStripMenuItem" Header="_Fetch" ToolTip.Tip="Fetch branches and tags" />
+              <MenuItem x:Name="fetchAllToolStripMenuItem" Header="Fetch _all" ToolTip.Tip="Fetch branches and tags from all remote repositories" />
+              <MenuItem x:Name="fetchPruneAllToolStripMenuItem" Header="F_etch and prune all" ToolTip.Tip="Fetch branches and tags from all remote repositories also prune deleted branches" />
+              <Separator />
+              <MenuItem x:Name="setDefaultPullButtonActionToolStripMenuItem" Header="Set _default Pull button action" />
+            </MenuFlyout>
+          </SplitButton.Flyout>
+        </SplitButton>
+        <Button x:Name="toolStripButtonPush" Classes="tool">
+          <StackPanel><Image Source="avares://GitUI.Avalonia/Resources/Icons/Push.png" /><TextBlock Text="Push" /></StackPanel>
+        </Button>
+        <Button x:Name="toolStripButtonCommit" Classes="tool">
+          <StackPanel><Image Source="avares://GitUI.Avalonia/Resources/Icons/RepoStateClean.png" /><TextBlock Text="Commit" /></StackPanel>
+        </Button>
+        <SplitButton x:Name="toolStripSplitStash" Classes="tool" ToolTip.Tip="Manage stashes">
+          <Image Source="avares://GitUI.Avalonia/Resources/Icons/stash.png" />
+          <SplitButton.Flyout>
+            <MenuFlyout Placement="BottomEdgeAlignedLeft">
+              <MenuItem x:Name="stashChangesToolStripMenuItem" Header="_Stash" ToolTip.Tip="Stash changes" />
+              <MenuItem x:Name="stashStagedToolStripMenuItem" Header="S_tash staged" ToolTip.Tip="Stash staged changes" />
+              <MenuItem x:Name="stashPopToolStripMenuItem" Header="Stash _pop" ToolTip.Tip="Apply and drop single stash" />
+              <Separator />
+              <MenuItem x:Name="manageStashesToolStripMenuItem" Header="_Manage stashes..." ToolTip.Tip="Manage stashes" />
+              <MenuItem x:Name="createAStashToolStripMenuItem" Header="_Create a stash..." />
+            </MenuFlyout>
+          </SplitButton.Flyout>
+        </SplitButton>
+        <Separator />
+      <Button x:Name="toolStripFileExplorer" Classes="tool" ToolTip.Tip="File Explorer"><Image Source="avares://GitUI.Avalonia/Resources/Icons/BrowseFileExplorer.png" /></Button>
+        <SplitButton x:Name="userShell" Classes="tool" ToolTip.Tip="Git bash"><Image Source="avares://GitUI.Avalonia/Resources/Icons/GitForWindows.png" /><SplitButton.Flyout><MenuFlyout Placement="BottomEdgeAlignedLeft" /></SplitButton.Flyout></SplitButton>
+      <Button x:Name="EditSettings" Classes="tool" ToolTip.Tip="Settings"><Image Source="avares://GitUI.Avalonia/Resources/Icons/Settings.png" /></Button>
+      </ge:ToolStrip>
+
+      <!-- WinForms FilterToolBar, translated under FormBrowse as in WinForms. -->
+      <ge:ToolStrip x:Name="ToolStripFilters" Text="Filters">
+        <SplitButton x:Name="tsbtnAdvancedFilter" Classes="tool" ToolTip.Tip="Advanced filter">
+          <Image Source="avares://GitUI.Avalonia/Resources/Icons/FunnelPencil.png" />
+          <SplitButton.Flyout>
+            <MenuFlyout Placement="BottomEdgeAlignedLeft">
+              <MenuItem x:Name="tsmiResetPathFilters" Header="Reset _path filter" />
+              <MenuItem x:Name="tsmiResetAllFilters" Header="_Reset revision filters" />
+              <Separator />
+              <MenuItem x:Name="tsmiAdvancedFilter" Header="_Advanced filter" />
+            </MenuFlyout>
+          </SplitButton.Flyout>
+        </SplitButton>
+        <ToggleButton x:Name="tsbShowReflog" Classes="tool"><Image Source="avares://GitUI.Avalonia/Resources/Icons/Book.png" /></ToggleButton>
+        <SplitButton x:Name="tssbtnShowBranches" Classes="tool" ToolTip.Tip="Show all branches">
+          <StackPanel><Image Source="avares://GitUI.Avalonia/Resources/Icons/BranchLocal.png" /><AccessText Text="_All branches" /></StackPanel>
+          <SplitButton.Flyout>
+            <MenuFlyout Placement="BottomEdgeAlignedLeft">
+              <MenuItem x:Name="tsmiShowBranchesAll" Header="_All branches" ToolTip.Tip="Show all branches" />
+              <MenuItem x:Name="tsmiShowBranchesCurrent" Header="_Current branch only" ToolTip.Tip="Show current branch only" />
+              <MenuItem x:Name="tsmiShowBranchesFiltered" Header="_Filtered branches" ToolTip.Tip="Show filtered branches" />
+            </MenuFlyout>
+          </SplitButton.Flyout>
+        </SplitButton>
+        <Label x:Name="toolStripLabel1" Content="_Branches:" ToolTip.Tip="Branch filter" Target="{Binding #tscboBranchFilter}" VerticalAlignment="Center" />
+        <ComboBox x:Name="tscboBranchFilter" IsEditable="True" Width="150" VerticalAlignment="Center" />
+        <DropDownButton x:Name="tsddbtnBranchFilter" Classes="tool">
+          <StackPanel><Image Source="avares://GitUI.Avalonia/Resources/Icons/EditFilter.png" /><TextBlock Text="Branch type" IsVisible="False" /></StackPanel>
+          <DropDownButton.Flyout>
+            <MenuFlyout Placement="BottomEdgeAlignedLeft">
+              <MenuItem x:Name="tsmiBranchLocal" Header="_Local" ToggleType="CheckBox" />
+              <MenuItem x:Name="tsmiBranchRemote" Header="_Remote" ToggleType="CheckBox" />
+              <MenuItem x:Name="tsmiBranchTag" Header="_Tag" ToggleType="CheckBox" />
+            </MenuFlyout>
+          </DropDownButton.Flyout>
+        </DropDownButton>
+        <Separator />
+        <Label x:Name="tslblRevisionFilter" Content="_Filter:" ToolTip.Tip="Text filter" Target="{Binding #tstxtRevisionFilter}" VerticalAlignment="Center" />
+        <ComboBox x:Name="tstxtRevisionFilter" IsEditable="True" Width="150" VerticalAlignment="Center" />
+        <DropDownButton x:Name="tsddbtnRevisionFilter" Classes="tool">
+          <StackPanel><Image Source="avares://GitUI.Avalonia/Resources/Icons/EditFilter.png" /><TextBlock Text="Filter type" IsVisible="False" /></StackPanel>
+          <DropDownButton.Flyout>
+            <MenuFlyout Placement="BottomEdgeAlignedLeft">
+              <MenuItem x:Name="tsmiCommitFilter" Header="Commit _message" ToggleType="CheckBox" />
+              <MenuItem x:Name="tsmiCommitterFilter" Header="_Committer" ToggleType="CheckBox" />
+              <MenuItem x:Name="tsmiAuthorFilter" Header="_Author" ToggleType="CheckBox" />
+              <MenuItem x:Name="tsmiDiffContainsFilter" Header="_Diff contains (SLOW)" ToggleType="CheckBox" />
+            </MenuFlyout>
+          </DropDownButton.Flyout>
+        </DropDownButton>
+        <ToggleButton x:Name="tsmiShowOnlyFirstParent" Classes="tool"><Image Source="avares://GitUI.Avalonia/Resources/Icons/ShowOnlyFirstParent.png" /></ToggleButton>
+      </ge:ToolStrip>
+
+      <!-- User scripts: none until the scripts are ported. -->
+      <ge:ToolStrip x:Name="ToolStripScripts" Text="Scripts" />
+    </WrapPanel>
+
+    <Panel>
+      <!-- No repository (and no view model yet): the Dashboard (L1). -->
+      <Border x:Name="dashboardPlaceholder" IsVisible="{Binding IsDashboard, FallbackValue=True}" Background="{DynamicResource GE.Sys.Window}" />
+
+      <Grid x:Name="MainSplitContainer" IsVisible="{Binding HasRepository, FallbackValue=False}" ColumnDefinitions="260,6,*">
+        <Grid x:Name="LeftSplitContainer" Grid.Column="0" RowDefinitions="*,7,0" Background="{DynamicResource GE.AppColor.PanelBackground}">
+          <Border x:Name="repoObjectsTree" Grid.Row="0" Focusable="True" MinWidth="190" />
+          <GridSplitter Grid.Row="1" ResizeDirection="Rows" Background="Transparent" IsTabStop="False" />
+          <Border x:Name="outputHistoryPanel" Grid.Row="2" />
+        </Grid>
+        <GridSplitter Grid.Column="1" ResizeDirection="Columns" Background="Transparent" IsTabStop="False" />
+        <Grid x:Name="RightSplitContainer" Grid.Column="2" RowDefinitions="209*,6,287*">
+          <Grid x:Name="RevisionsSplitContainer" Grid.Row="0" ColumnDefinitions="*,6,0">
+            <DockPanel x:Name="RevisionGridContainer" Grid.Column="0">
+              <Border x:Name="notificationBarBisectInProgress" DockPanel.Dock="Top" IsVisible="False" />
+              <Border x:Name="notificationBarGitActionInProgress" DockPanel.Dock="Top" IsVisible="False" />
+              <Border x:Name="RevisionGrid" Focusable="True" Background="{DynamicResource GE.Sys.Window}" />
+            </DockPanel>
+            <GridSplitter Grid.Column="1" ResizeDirection="Columns" Background="Transparent" IsTabStop="False" />
+            <ContentControl x:Name="revisionInfoHost" Grid.Column="2" />
+          </Grid>
+          <GridSplitter Grid.Row="1" ResizeDirection="Rows" Background="Transparent" IsTabStop="False" />
+          <TabControl x:Name="CommitInfoTabControl" Grid.Row="2" Padding="0">
+            <TabItem x:Name="CommitInfoTabPage" Header="Commit">
+              <ContentControl x:Name="commitInfoTabHost" />
+            </TabItem>
+            <TabItem x:Name="DiffTabPage" Header="Diff">
+              <Border x:Name="revisionDiff" />
+            </TabItem>
+            <TabItem x:Name="TreeTabPage" Header="File tree">
+              <Border x:Name="fileTree" />
+            </TabItem>
+            <TabItem x:Name="GpgInfoTabPage" Header="GPG">
+              <Border x:Name="revisionGpgInfo1" />
+            </TabItem>
+          </TabControl>
+        </Grid>
+      </Grid>
+    </Panel>
   </DockPanel>
 </Window>

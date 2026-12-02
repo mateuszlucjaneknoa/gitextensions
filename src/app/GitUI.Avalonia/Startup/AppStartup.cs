@@ -1,12 +1,15 @@
-﻿using System.Diagnostics;
+﻿using System.ComponentModel.Design;
+using System.Diagnostics;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Platform;
 using Avalonia.Threading;
 using GitCommands;
 using GitCommands.Git;
+using GitCommands.UserRepositoryHistory;
 using GitExtensions.Extensibility.Git;
 using GitExtensions.Extensibility.UI;
+using GitExtUtils;
 using GitExtUtils.GitUI.Theming;
 using GitUI.Avalonia.CommandsDialogs;
 using GitUI.Avalonia.CommandsDialogs.AboutBoxDialog;
@@ -18,6 +21,7 @@ using GitUI.Avalonia.Theming;
 using GitUI.Avalonia.Translation;
 using GitUI.CommandsDialogs;
 using GitUI.CommandsDialogs.AboutBoxDialog;
+using GitUI.CommandsDialogs.BrowseDialog;
 using GitUI.Services;
 using GitUI.Startup;
 using GitUI.Theming;
@@ -40,7 +44,8 @@ public sealed class AppStartup : IDisposable
     /// <summary>The app-menu item that opens the About box on macOS (§7.2). English: it has no translation key (D76).</summary>
     public const string MacOSAboutHeader = "About " + ApplicationName;
 
-    private const string NotPortedFormat = "The command \"{0}\" is not available in the Avalonia version of Git Extensions yet.";
+    /// <summary>The app-menu item that opens Settings on macOS (§7.2). English: it has no translation key (D76).</summary>
+    public const string MacOSSettingsHeader = "Settings…";
 
     private static SynchronizationContext? _taskContextSynchronizationContext;
 
@@ -88,6 +93,15 @@ public sealed class AppStartup : IDisposable
 
     /// <summary>Gets the message boxes of the app (available after <see cref="Start"/>), if they are the Avalonia ones.</summary>
     public MessageBoxService? MessageBoxes => _messageBoxes as MessageBoxService;
+
+    /// <summary>Gets the main window's view model (available after <see cref="Start"/>).</summary>
+    public FormBrowseViewModel? MainViewModel { get; private set; }
+
+    /// <summary>Gets or sets the frame settings; <see langword="null"/> for the app's settings (<see cref="AppBrowseSettings"/>).</summary>
+    public IBrowseSettings? BrowseSettings { get; init; }
+
+    /// <summary>Gets or sets the stored window positions; <see langword="null"/> for <c>WindowPositions.xml</c> in the app's local data folder.</summary>
+    public WindowPositionStore? WindowPositions { get; init; }
 
     /// <summary>Gets the dialogs of the app (available after <see cref="Start"/>).</summary>
     public DialogService? Dialogs { get; private set; }
@@ -158,7 +172,9 @@ public sealed class AppStartup : IDisposable
             // Show All and Quit ⌘Q (D21, D47). GE-012 adds Settings.
             NativeMenuItem about = new(MacOSAboutHeader);
             about.Click += (_, _) => ShowAboutAsync().FileAndForget();
-            NativeMenu.SetMenu(_application, new NativeMenu { Items = { about } });
+            NativeMenuItem settings = new(MacOSSettingsHeader) { Gesture = Hotkey.FormBrowseHotkeys.Get("OpenSettings").Resolve(_environment) };
+            settings.Click += (_, _) => MainViewModel?.NotPortedCommand.Execute(MacOSSettingsHeader);
+            NativeMenu.SetMenu(_application, new NativeMenu { Items = { about, new NativeMenuItemSeparator(), settings } });
         }
 
         if (!_subscribed)
@@ -192,12 +208,55 @@ public sealed class AppStartup : IDisposable
         }
 
         FormBrowse window = new(_environment);
-        FormBrowseViewModel viewModel = new(Dialogs, CreateAboutViewModel);
-        localizer.Translate(window, viewModel);
+        FormBrowseViewModel viewModel = new(Dialogs, CreateAboutViewModel, _messageBoxes, BrowseSettings ?? new AppBrowseSettings(), OpenRepository(Command.WorkingDirectory));
+        FormBrowse.Localize(window, viewModel, localizer);
         window.DataContext = viewModel;
+        window.RestorePosition(WindowPositions ?? new WindowPositionStore(Path.Join(AppSettings.LocalApplicationDataPath.Value!, WindowPositionStore.FileName)));
+        viewModel.ExitRequested += (_, _) => window.Close();
+        MainViewModel = viewModel;
 
         MainWindow = window;
         return window;
+    }
+
+    /// <summary>
+    ///  Returns the repository to open at <paramref name="workingDirectory"/> with its window title (WinForms
+    ///  <c>AppTitleGenerator</c>), or <see langword="null"/> for the Dashboard.
+    /// </summary>
+    internal static BrowseRepository? OpenRepository(string? workingDirectory)
+    {
+        if (string.IsNullOrWhiteSpace(workingDirectory))
+        {
+            return null;
+        }
+
+        try
+        {
+            if (!GitModule.IsValidGitWorkingDir(workingDirectory))
+            {
+                return null;
+            }
+
+            GitDirectoryResolver directoryResolver = new();
+            using ServiceContainer services = new();
+            services.AddService<IGitDirectoryResolver>(directoryResolver);
+            GitCommands.ServiceContainerRegistry.RegisterServices(services);
+            GitModule module = new(services.GetRequiredService<IGitExecutorProvider>(), workingDirectory);
+            if (!module.IsValidGitWorkingDir())
+            {
+                return null;
+            }
+
+            string title = new AppTitleGenerator(new RepositoryDescriptionProvider(directoryResolver))
+                .Generate(module.WorkingDir, isValidWorkingDir: true, module.GetSelectedBranch());
+            return new BrowseRepository(module.WorkingDir, title);
+        }
+        catch (Exception exception)
+        {
+            // As WinForms: a folder git cannot read opens the Dashboard.
+            Trace.WriteLine(exception);
+            return null;
+        }
     }
 
     /// <summary>Creates the view model of the About box with the app's services.</summary>
@@ -235,7 +294,7 @@ public sealed class AppStartup : IDisposable
     public Task ReportNotPortedAsync()
     {
         IMessageBoxService messageBoxes = _messageBoxes ?? throw new InvalidOperationException("Start first.");
-        return messageBoxes.ShowAsync(owner: null, string.Format(NotPortedFormat, Command?.Command), ApplicationName, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+        return messageBoxes.ShowAsync(owner: null, NotPorted.Message(Command?.Command), ApplicationName, MessageBoxButtons.OK, MessageBoxIcon.Warning);
     }
 
     /// <inheritdoc/>

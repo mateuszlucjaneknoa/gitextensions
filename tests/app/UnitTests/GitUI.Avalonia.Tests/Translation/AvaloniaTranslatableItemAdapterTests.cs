@@ -1,4 +1,5 @@
 ﻿using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Headless.NUnit;
 using GitUI.Avalonia.Translation;
 
@@ -98,5 +99,46 @@ public sealed class AvaloniaTranslatableItemAdapterTests
         item.Header.Should().Be("Exit");
         button.Content.Should().Be("Save my__file");
         adapter.GetValue(button, AvaloniaTranslatableItemAdapter.TextProperty).Should().Be("Save my_file");
+    }
+
+    [AvaloniaTest]
+    public void Image_and_text_button_should_translate_the_text_of_its_panel()
+    {
+        TextBlock label = new() { Text = "Commit" };
+        Button button = new() { Content = new StackPanel { Children = { new Image(), label } } };
+
+        _adapter.GetTranslatableProperties(button).Should().Equal("Text", "ToolTipText");
+        _adapter.GetValue(button, AvaloniaTranslatableItemAdapter.TextProperty).Should().Be("Commit");
+        _adapter.Apply(button, AvaloniaTranslatableItemAdapter.TextProperty, "Ein&checken");
+        label.Text.Should().Be("Einchecken", "a text block shows no access key");
+    }
+
+    [AvaloniaTest]
+    public void Image_and_access_text_button_should_keep_its_access_key()
+    {
+        AccessText label = new() { Text = "_All branches" };
+        Button button = new() { Content = new StackPanel { Children = { new Image(), label } } };
+
+        _adapter.GetValue(button, AvaloniaTranslatableItemAdapter.TextProperty).Should().Be("&All branches");
+        _adapter.Apply(button, AvaloniaTranslatableItemAdapter.TextProperty, "&Alle Zweige");
+        label.Text.Should().Be("_Alle Zweige");
+    }
+
+    [AvaloniaTest]
+    public void Image_only_button_should_translate_only_its_tooltip()
+    {
+        Button button = new() { Content = new StackPanel { Children = { new Image() } } };
+
+        _adapter.GetTranslatableProperties(button).Should().Equal("ToolTipText");
+    }
+
+    [AvaloniaTest]
+    public void Toolbar_should_translate_its_name()
+    {
+        GitUI.Avalonia.Controls.ToolStrip toolStrip = new() { Text = "Standard" };
+
+        _adapter.GetTranslatableProperties(toolStrip).Should().Equal("Text");
+        _adapter.Apply(toolStrip, AvaloniaTranslatableItemAdapter.TextProperty, "Standard&leiste");
+        toolStrip.Text.Should().Be("Standardleiste");
     }
 }

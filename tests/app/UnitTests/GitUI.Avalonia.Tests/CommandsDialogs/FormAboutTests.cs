@@ -107,7 +107,7 @@ public sealed class FormAboutTests
     public void Help_About_should_open_the_About_box_modal_to_the_main_window()
     {
         FormBrowse browse = new(_linux);
-        FormBrowseViewModel browseViewModel = new(_dialogs, () => CreateViewModel());
+        FormBrowseViewModel browseViewModel = new(_dialogs, () => CreateViewModel(), Substitute.For<GitExtensions.Extensibility.UI.IMessageBoxService>(), new FakeBrowseSettings());
         browse.DataContext = browseViewModel;
         browse.Show();
         _opened.Add(browse);

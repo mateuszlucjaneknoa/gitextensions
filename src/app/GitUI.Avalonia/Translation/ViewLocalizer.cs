@@ -38,6 +38,20 @@ public sealed class ViewLocalizer
         }
     }
 
+    /// <summary>
+    ///  Translates <paramref name="items"/> under <paramref name="category"/>: texts of another category than their view
+    ///  (the main window's Navigate and View items are the revision grid's), as WinForms <c>MenuCommandsBase</c> did.
+    /// </summary>
+    public void TranslateItems(string category, IEnumerable<(string Name, object Item)> items)
+    {
+        ArgumentNullException.ThrowIfNull(items);
+        List<(string Name, object Item)> list = [.. items];
+        foreach (TranslationFile file in Translator.GetTranslation(_currentTranslation()).Values)
+        {
+            TranslationUtils.TranslateItemsFromList(category, file, list);
+        }
+    }
+
     /// <summary>Returns the keys (<c>item.property</c>) that <paramref name="view"/> and <paramref name="viewModel"/> translate.</summary>
     public IReadOnlySet<string> CollectKeys(object view, object? viewModel) => ViewTranslator.CollectKeys(view, viewModel, _adapter);
 }
