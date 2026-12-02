@@ -492,12 +492,6 @@ public interface IGitModule
     IReadOnlyList<GitItemStatus> GitStatus(UntrackedFilesMode untrackedFilesMode, IgnoreSubmodulesMode ignoreSubmodulesMode = IgnoreSubmodulesMode.None);
 
     /// <summary>
-    ///  Tries to start Pageant for the specified remote repo (using the remote's PuTTY key file).
-    /// </summary>
-    /// <returns><see langword="true"/> if the remote has a PuTTY key file; <see langword="false"/>, otherwise.</returns>
-    string GetPuttyKeyFileForRemote(string? remote);
-
-    /// <summary>
     /// GitVersion for the default GitExecutable.
     /// </summary>
     IGitVersion GitVersion { get; }

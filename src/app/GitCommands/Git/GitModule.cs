@@ -1604,19 +1604,6 @@ public sealed partial class GitModule : IGitModule
                 .BuildBatchArgumentsForFiles(files));
     }
 
-    public string GetPuttyKeyFileForRemote(string? remote)
-    {
-        if (string.IsNullOrEmpty(remote) ||
-            string.IsNullOrEmpty(AppSettings.Pageant) ||
-            !AppSettings.AutoStartPageant ||
-            !GitSshHelpers.IsPlink)
-        {
-            return "";
-        }
-
-        return GetSetting($"remote.{remote}.puttykeyfile");
-    }
-
     public ArgumentString FetchCmd(string? remote, string? remoteBranch, string? localBranch, bool? fetchTags = false, bool isUnshallow = false, bool pruneRemoteBranches = false, bool pruneRemoteBranchesAndTags = false)
     {
         return new GitArgumentBuilder("fetch", gitOptions: GetFetchOptions())

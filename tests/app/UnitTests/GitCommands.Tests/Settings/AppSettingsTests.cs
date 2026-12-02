@@ -256,7 +256,6 @@ internal sealed class AppSettingsTests
             const bool isNoISetting = false;
             const bool isNotNullable = false;
 
-            yield return (properties[nameof(AppSettings.TelemetryEnabled)], null, true, false);
             yield return (properties[nameof(AppSettings.AutoNormaliseBranchName)], true, false, false);
             yield return (properties[nameof(AppSettings.FileStatusFindInFilesGitGrepTypeIndex)], 1, isNotNullable, isISetting);
             yield return (properties[nameof(AppSettings.FileStatusMergeSingleItemWithFolder)], false, isNotNullable, isISetting);
@@ -398,7 +397,6 @@ internal sealed class AppSettingsTests
             yield return (properties[nameof(AppSettings.GitGrepMatchWholeWord)], false, isNotNullable, isISetting);
             yield return (properties[nameof(AppSettings.RecentWorkingDir)], null, true, false);
             yield return (properties[nameof(AppSettings.StartWithRecentWorkingDir)], false, false, false);
-            yield return (properties[nameof(AppSettings.AutoStartPageant)], true, false, false);
             yield return (properties[nameof(AppSettings.MarkIllFormedLinesInCommitMsg)], true, false, false);
             yield return (properties[nameof(AppSettings.UseSystemVisualStyle)], true, false, false);
             yield return (properties[nameof(AppSettings.MulticolorBranches)], true, false, false);

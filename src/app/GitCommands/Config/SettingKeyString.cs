@@ -62,11 +62,6 @@ public static class SettingKeyString
     public static readonly string RemoteUrl = RemoteKeyPrefix + "{0}" + RemoteUrlSuffix;
 
     /// <summary>
-    /// "remote.{0}.puttykeyfile"
-    /// </summary>
-    public static readonly string RemotePuttySshKey = RemoteKeyPrefix + "{0}.puttykeyfile";
-
-    /// <summary>
     /// user.name
     /// </summary>
     public static readonly string UserName = "user.name";

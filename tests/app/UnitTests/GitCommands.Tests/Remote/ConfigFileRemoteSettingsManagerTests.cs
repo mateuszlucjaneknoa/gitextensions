@@ -73,14 +73,12 @@ internal class ConfigFileRemoteSettingsManagerTests
         _module.Received(1).GetRemoteNames();
         _module.Received(1).GetSetting(string.Format(SettingKeyString.RemoteUrl, remoteName1));
         _module.Received(1).GetSetting(string.Format(SettingKeyString.RemotePushUrl, remoteName1));
-        _module.Received(1).GetSetting(string.Format(SettingKeyString.RemotePuttySshKey, remoteName1));
         _module.Received(1).GetSettings(string.Format(SettingKeyString.RemotePush, remoteName1));
 
         int count = loadDisabled ? 1 : 0;
         _module.Received(count).GetAllLocalSettings();
         _module.Received(count).GetSetting(ConfigFileRemoteSettingsManager.DisabledSectionPrefix + string.Format(SettingKeyString.RemoteUrl, remoteName2));
         _module.Received(count).GetSetting(ConfigFileRemoteSettingsManager.DisabledSectionPrefix + string.Format(SettingKeyString.RemotePushUrl, remoteName2));
-        _module.Received(count).GetSetting(ConfigFileRemoteSettingsManager.DisabledSectionPrefix + string.Format(SettingKeyString.RemotePuttySshKey, remoteName2));
         _module.Received(count).GetSettings(ConfigFileRemoteSettingsManager.DisabledSectionPrefix + string.Format(SettingKeyString.RemotePush, remoteName2));
     }
 
@@ -104,11 +102,11 @@ internal class ConfigFileRemoteSettingsManagerTests
     [Test]
     public void SaveRemote_should_throw_if_remoteName_is_null_or_empty()
     {
-        ((Action)(() => _remotesManager.SaveRemote(null, null!, "b", "c", "d", "e", "f"))).Should().Throw<ArgumentNullException>()
+        ((Action)(() => _remotesManager.SaveRemote(null, null!, "b", "c", "e", "f"))).Should().Throw<ArgumentNullException>()
             .WithMessage("Value cannot be null. (Parameter 'remoteName')");
-        ((Action)(() => _remotesManager.SaveRemote(null, "", "b", "c", "d", "e", "f"))).Should().Throw<ArgumentException>()
+        ((Action)(() => _remotesManager.SaveRemote(null, "", "b", "c", "e", "f"))).Should().Throw<ArgumentException>()
             .WithMessage("The value cannot be an empty string or composed entirely of whitespace. (Parameter 'remoteName')");
-        ((Action)(() => _remotesManager.SaveRemote(null, "  ", "b", "c", "d", "e", "f"))).Should().Throw<ArgumentException>()
+        ((Action)(() => _remotesManager.SaveRemote(null, "  ", "b", "c", "e", "f"))).Should().Throw<ArgumentException>()
             .WithMessage("The value cannot be an empty string or composed entirely of whitespace. (Parameter 'remoteName')");
     }
 
@@ -120,7 +118,7 @@ internal class ConfigFileRemoteSettingsManagerTests
         const string output = "";
         _module.AddRemote(Arg.Any<string>(), Arg.Any<string>()).Returns(x => output);
 
-        ConfigFileRemoteSaveResult result = _remotesManager.SaveRemote(null, remoteName, remoteUrl, null, null!, null, null);
+        ConfigFileRemoteSaveResult result = _remotesManager.SaveRemote(null, remoteName, remoteUrl, null, null, null);
 
         result.UserMessage.Should().Be(output);
         result.ShouldUpdateRemote.Should().BeTrue();
@@ -133,19 +131,17 @@ internal class ConfigFileRemoteSettingsManagerTests
         const string remoteName = "a";
         const string remoteUrl = "b";
         const string remotePushUrl = "c";
-        const string remotePuttySshKey = "";
         const string remoteColor = "";
         const string remotePrefix = "";
         const string output = "";
         _module.AddRemote(Arg.Any<string>(), Arg.Any<string>()).Returns(x => output);
 
-        ConfigFileRemoteSaveResult result = _remotesManager.SaveRemote(null, remoteName, remoteUrl, remotePushUrl, remotePuttySshKey, remoteColor, remotePrefix);
+        ConfigFileRemoteSaveResult result = _remotesManager.SaveRemote(null, remoteName, remoteUrl, remotePushUrl, remoteColor, remotePrefix);
 
         result.UserMessage.Should().Be(output);
         result.ShouldUpdateRemote.Should().BeTrue();
         _module.Received(1).SetSetting(string.Format(SettingKeyString.RemoteUrl, remoteName), remoteUrl);
         _module.Received(1).SetSetting(string.Format(SettingKeyString.RemotePushUrl, remoteName), remotePushUrl);
-        _module.Received(1).UnsetSetting(string.Format(SettingKeyString.RemotePuttySshKey, remoteName));
         _module.Received(1).UnsetSetting(string.Format(SettingKeyString.RemoteColor, remoteName));
     }
 
@@ -158,7 +154,7 @@ internal class ConfigFileRemoteSettingsManagerTests
         ConfigFileRemote gitRemote = new() { Name = "old", Url = remoteUrl };
         _module.RenameRemote(Arg.Any<string>(), Arg.Any<string>()).Returns(x => output);
 
-        ConfigFileRemoteSaveResult result = _remotesManager.SaveRemote(gitRemote, remoteName, remoteUrl, null, null!, null, null);
+        ConfigFileRemoteSaveResult result = _remotesManager.SaveRemote(gitRemote, remoteName, remoteUrl, null, null, null);
 
         result.UserMessage.Should().Be(output);
         result.ShouldUpdateRemote.Should().BeFalse();
@@ -174,24 +170,23 @@ internal class ConfigFileRemoteSettingsManagerTests
         ConfigFileRemote gitRemote = new() { Name = "old", Url = "old" };
         _module.RenameRemote(Arg.Any<string>(), Arg.Any<string>()).Returns(x => output);
 
-        ConfigFileRemoteSaveResult result = _remotesManager.SaveRemote(gitRemote, remoteName, remoteUrl, null, null!, null, null);
+        ConfigFileRemoteSaveResult result = _remotesManager.SaveRemote(gitRemote, remoteName, remoteUrl, null, null, null);
 
         result.UserMessage.Should().Be(output);
         result.ShouldUpdateRemote.Should().BeTrue();
         _module.Received(1).RenameRemote(gitRemote.Name, remoteName);
     }
 
-    [TestCase(null, null, null, null, null)]
-    [TestCase("a", null, null, null, null)]
-    [TestCase("a", "b", null, null, null)]
-    [TestCase("a", "b", "c", null, null)]
-    [TestCase("a", "b", "c", "d", null)]
-    [TestCase("a", "b", "c", "d", "e")]
-    public void SaveRemote_should_update_settings(string? remoteUrl, string? remotePushUrl, string? remotePuttySshKey, string? remoteColor, string? remotePrefix)
+    [TestCase(null, null, null, null)]
+    [TestCase("a", null, null, null)]
+    [TestCase("a", "b", null, null)]
+    [TestCase("a", "b", "c", null)]
+    [TestCase("a", "b", "c", "d")]
+    public void SaveRemote_should_update_settings(string? remoteUrl, string? remotePushUrl, string? remoteColor, string? remotePrefix)
     {
         ConfigFileRemote remote = new() { Name = "bla", Url = remoteUrl };
 
-        _remotesManager.SaveRemote(remote, remote.Name, remoteUrl!, remotePushUrl, remotePuttySshKey!, remoteColor, remotePrefix);
+        _remotesManager.SaveRemote(remote, remote.Name, remoteUrl!, remotePushUrl, remoteColor, remotePrefix);
 
         void Ensure(string setting, string value)
         {
@@ -208,7 +203,8 @@ internal class ConfigFileRemoteSettingsManagerTests
 
         Ensure(SettingKeyString.RemoteUrl, remoteUrl!);
         Ensure(SettingKeyString.RemotePushUrl, remotePushUrl!);
-        Ensure(SettingKeyString.RemotePuttySshKey, remotePuttySshKey!);
+        Ensure(SettingKeyString.RemoteColor, remoteColor!);
+        Ensure(SettingKeyString.RemotePrefix, remotePrefix!);
     }
 
     [Test]

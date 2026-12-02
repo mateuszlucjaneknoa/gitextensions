@@ -43,11 +43,6 @@ public class ConfigFileRemote
     public string? PushUrl { get; set; }
 
     /// <summary>
-    ///  Gets or sets value stored in .git/config via <see cref="SettingKeyString.RemotePuttySshKey"/> key.
-    /// </summary>
-    public string? PuttySshKey { get; set; }
-
-    /// <summary>
     ///  Gets or sets value stored in .git/config via <see cref="SettingKeyString.RemoteUrl"/> key.
     /// </summary>
     public string? Url { get; set; }
