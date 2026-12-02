@@ -2,6 +2,7 @@
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using GitCommands.Git;
+using GitUI;
 using GitUI.Avalonia.Platform;
 using GitUI.Avalonia.Startup;
 using GitUI.Startup;
@@ -28,7 +29,8 @@ public sealed class App : Application
                 DesktopSettingsFactory.Create(environment),
                 () => GitVersion.Current,
                 new CommandLine(),
-                AppContext.BaseDirectory);
+                AppContext.BaseDirectory,
+                environmentInformation: new UserEnvironmentInformation(ThisAssembly.Git.Sha, ThisAssembly.Git.IsDirty));
             desktop.Exit += (_, _) => _startup.Dispose();
             _startup.Run(desktop);
         }

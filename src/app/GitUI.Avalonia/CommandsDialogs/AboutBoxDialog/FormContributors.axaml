@@ -1,0 +1,42 @@
+<dialogs:DialogWindow xmlns="https://github.com/avaloniaui"
+                      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                      xmlns:dialogs="using:GitUI.Avalonia.Dialogs"
+                      xmlns:vm="using:GitUI.CommandsDialogs.AboutBoxDialog"
+                      x:Class="GitUI.Avalonia.CommandsDialogs.AboutBoxDialog.FormContributors"
+                      x:DataType="vm:FormContributorsViewModel"
+                      Title=" "
+                      Width="624" Height="442"
+                      CanResize="False" CanMinimize="False" CanMaximize="False"
+                      Background="{DynamicResource GE.Sys.Control}">
+  <!--
+    WinForms FormContributors (FixedDialog, 624 × 442, built in code): a full-bleed tab control with one read-only,
+    borderless, vertically scrolling text box per tab. Nothing is named: WinForms had no names or translation keys here.
+  -->
+  <dialogs:DialogWindow.Styles>
+    <Style Selector="TextBox.contributors">
+      <Setter Property="IsReadOnly" Value="True" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+      <Setter Property="AcceptsReturn" Value="True" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Padding" Value="3" />
+      <Setter Property="Background" Value="{DynamicResource GE.Sys.Window}" />
+      <Setter Property="Foreground" Value="{DynamicResource GE.Sys.WindowText}" />
+      <Setter Property="IsTabStop" Value="False" />
+      <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Auto" />
+    </Style>
+    <Style Selector="TextBox.contributors:focus /template/ Border#border, TextBox.contributors:pointerover /template/ Border#border">
+      <Setter Property="BorderThickness" Value="0" />
+    </Style>
+  </dialogs:DialogWindow.Styles>
+  <TabControl Padding="0" Margin="0">
+    <TabItem Header="{Binding DevelopersHeader}">
+      <TextBox Classes="contributors" Text="{Binding DevelopersText, Mode=OneWay}" />
+    </TabItem>
+    <TabItem Header="{Binding TranslatorsHeader}">
+      <TextBox Classes="contributors" Text="{Binding TranslatorsText, Mode=OneWay}" />
+    </TabItem>
+    <TabItem Header="{Binding DesignersHeader}">
+      <TextBox Classes="contributors" Text="{Binding DesignersText, Mode=OneWay}" />
+    </TabItem>
+  </TabControl>
+</dialogs:DialogWindow>

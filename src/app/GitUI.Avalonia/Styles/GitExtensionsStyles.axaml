@@ -1,4 +1,4 @@
-<Styles xmlns="https://github.com/avaloniaui"
+﻿<Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
   <!--
     Base styles on top of the Simple theme. Colours, fonts and the scroll-bar behaviour are application resources
@@ -116,5 +116,20 @@
   </Style>
   <Style Selector="CheckBox:checked:disabled /template/ Path#checkMark, CheckBox:indeterminate:disabled /template/ Rectangle#indeterminateMark">
     <Setter Property="Fill" Value="{DynamicResource GE.Check.GlyphDisabled}" />
+  </Style>
+  <!--
+    §5.4 Link (WinForms LinkLabel): a focusable HyperlinkButton without padding or hover background, the link colour
+    (contrast-checked, R9), always underlined, hand cursor; the theme's focus adorner (a dotted rectangle) after keyboard use.
+  -->
+  <Style Selector="HyperlinkButton">
+    <Setter Property="Foreground" Value="{DynamicResource GE.Link.Foreground}" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="TextBlock.TextDecorations" Value="Underline" />
+  </Style>
+  <Style Selector="HyperlinkButton:pointerover, HyperlinkButton:pressed">
+    <Setter Property="Foreground" Value="{DynamicResource GE.Link.Foreground}" />
   </Style>
 </Styles>

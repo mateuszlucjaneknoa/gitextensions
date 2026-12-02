@@ -135,6 +135,9 @@ public static class AppResources
     /// <summary>Resource key <c>GE.Dialog.FooterDivider</c> (a brush).</summary>
     public const string DialogFooterDividerKey = "GE.Dialog.FooterDivider";
 
+    /// <summary>Resource key <c>GE.Link.Foreground</c> (a brush): link text, at least 4.5:1 on Control (§5.4, R9).</summary>
+    public const string LinkForegroundKey = "GE.Link.Foreground";
+
     /// <summary>Resource key of the PanelBackground brush (dialog content panels).</summary>
     public const string PanelBackgroundKey = AppColorPrefix + nameof(AppColor.PanelBackground);
 
@@ -267,6 +270,9 @@ public static class AppResources
         Brush(CheckGlyphDisabledKey, tokens.CheckGlyphDisabled);
         Brush(DialogFooterBackgroundKey, tokens.DialogFooterBackground);
         Brush(DialogFooterDividerKey, tokens.DialogFooterDivider);
+
+        // Links always pass through the contrast check against their background, as WinForms ThemeFix did (R9).
+        Brush(LinkForegroundKey, ContrastAdjuster.EnsureContrast(tokens.Link, control, highContrast ? ContrastAdjuster.NormalTextRatio : ContrastAdjuster.SecondaryTextRatio));
 
         // The default and focused button: "1 px accent border + inner 1 px" (§5.1) = 2 px. A focused input: 1 px accent,
         // 2 px with high contrast so it differs from the ControlText borders around it.

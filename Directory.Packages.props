@@ -29,6 +29,7 @@
     <PackageVersion Include="Avalonia.Skia" Version="12.2.1" />
     <PackageVersion Include="Avalonia.Themes.Simple" Version="12.2.1" />
     <PackageVersion Include="Avalonia.Desktop" Version="12.2.1" />
+    <PackageVersion Include="CommunityToolkit.Mvvm" Version="8.4.2" />
     <!-- Exactly the version Avalonia.FreeDesktop 12.2.1 depends on: a different one breaks restore (NU1605) or Avalonia's own D-Bus use. -->
     <PackageVersion Include="Tmds.DBus.Protocol" Version="0.94.1" />
   </ItemGroup>

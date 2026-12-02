@@ -3,7 +3,7 @@
 namespace GitUI.Avalonia.Theming;
 
 /// <summary>
-///  Per-state colours of the primitives from the design sheets (<c>.scrum/design/tokens.css</c>, §5.1–§5.3, §3.1):
+///  Per-state colours of the primitives from the design sheets (<c>.scrum/design/tokens.css</c>, §5.1–§5.4, §3.1):
 ///  WinForms' stock rendering of buttons, inputs, check boxes and the dialog footer, in light and dark.
 /// </summary>
 internal sealed record ControlTokens(
@@ -26,7 +26,8 @@ internal sealed record ControlTokens(
     DrawingColor CheckGlyph,
     DrawingColor CheckGlyphDisabled,
     DrawingColor DialogFooterBackground,
-    DrawingColor DialogFooterDivider)
+    DrawingColor DialogFooterDivider,
+    DrawingColor Link)
 {
     /// <summary>Gets the light values (light, light+).</summary>
     public static ControlTokens Light { get; } = new(
@@ -49,7 +50,8 @@ internal sealed record ControlTokens(
         CheckGlyph: Hex(0x333333),
         CheckGlyphDisabled: Hex(0xbcbcbc),
         DialogFooterBackground: Hex(0xe6e6e6),
-        DialogFooterDivider: Hex(0xdadada));
+        DialogFooterDivider: Hex(0xdadada),
+        Link: Hex(0x0000ff));
 
     /// <summary>Gets the dark values (dark, dark+).</summary>
     public static ControlTokens Dark { get; } = new(
@@ -72,7 +74,8 @@ internal sealed record ControlTokens(
         CheckGlyph: Hex(0xffffff),
         CheckGlyphDisabled: Hex(0x5a5a5a),
         DialogFooterBackground: Hex(0x252525),
-        DialogFooterDivider: Hex(0x373737));
+        DialogFooterDivider: Hex(0x373737),
+        Link: Hex(0x6b9bff));
 
     private static DrawingColor Hex(int rgb) => DrawingColor.FromArgb((rgb >> 16) & 0xff, (rgb >> 8) & 0xff, rgb & 0xff);
 }

@@ -2,6 +2,7 @@
 
   <!-- UI-neutral services of the Avalonia front end: no Avalonia and no WinForms reference (architecture §1). -->
   <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" />
     <PackageReference Include="ExCSS" />
     <PackageReference Include="JetBrains.Annotations" />
   </ItemGroup>
@@ -14,6 +15,15 @@
     <ProjectReference Include="..\GitCommands\GitCommands.csproj" />
     <ProjectReference Include="..\GitExtUtils\GitExtUtils.csproj" />
     <ProjectReference Include="..\ResourceManager\ResourceManager.csproj" />
+  </ItemGroup>
+
+  <!--
+    The contributor names stay in the frozen GitUI's resources until it is deleted (architecture §2): linked, never
+    copied. Embedded as the raw XML (not compiled as a resx: it also holds WinForms bitmap references), read by
+    ContributorList.
+  -->
+  <ItemGroup>
+    <EmbeddedResource Include="..\GitUI\Properties\Resources.resx" Link="Properties\GitUIResources.resx" Type="Non-Resx" WithCulture="false" LogicalName="GitUI.Core.Properties.GitUIResources.resx" />
   </ItemGroup>
 
 </Project>

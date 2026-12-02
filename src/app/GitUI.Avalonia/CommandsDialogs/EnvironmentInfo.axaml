@@ -1,0 +1,29 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:GitUI.CommandsDialogs"
+             x:Class="GitUI.Avalonia.CommandsDialogs.EnvironmentInfo"
+             x:DataType="vm:FormAboutViewModel">
+  <!--
+    WinForms EnvironmentInfo: the environment text and a 25 × 26 Copy button between two etched (Fixed3D) lines.
+    Its parts have no names: WinForms never translated them (the tooltip is FormAbout's _copyTooltip).
+  -->
+  <DockPanel>
+    <StackPanel DockPanel.Dock="Top">
+      <Border Height="1" Background="{DynamicResource GE.Sys.ControlDark}" />
+      <Border Height="1" Background="{DynamicResource GE.Sys.ControlLightLight}" />
+    </StackPanel>
+    <StackPanel DockPanel.Dock="Bottom">
+      <Border Height="1" Background="{DynamicResource GE.Sys.ControlDark}" />
+      <Border Height="1" Background="{DynamicResource GE.Sys.ControlLightLight}" />
+    </StackPanel>
+    <Grid ColumnDefinitions="*,Auto" Margin="0,8">
+      <TextBlock Grid.Column="0" Margin="0,0,8,0" TextWrapping="Wrap" Text="{Binding EnvironmentText}" />
+      <Button Grid.Column="1" Width="25" Height="26" Padding="0" VerticalAlignment="Top"
+              HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+              ToolTip.Tip="{Binding CopyTooltip}" AutomationProperties.Name="{Binding CopyTooltip}"
+              Command="{Binding CopyEnvironmentInformationCommand}">
+        <Image Source="avares://GitUI.Avalonia/Resources/Icons/CopyToClipboard.png" Width="16" Height="16" />
+      </Button>
+    </Grid>
+  </DockPanel>
+</UserControl>

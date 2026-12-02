@@ -10,10 +10,12 @@ using GitExtensions.Extensibility.Git;
 using GitExtensions.Extensibility.UI;
 using GitExtUtils.GitUI;
 using GitExtUtils.GitUI.Theming;
+using GitUI.Avalonia.CommandsDialogs;
 using GitUI.Avalonia.Dialogs;
 using GitUI.Avalonia.Platform;
 using GitUI.Avalonia.Startup;
 using GitUI.AvaloniaTests.Helpers;
+using GitUI.CommandsDialogs;
 using GitUI.Startup;
 using NSubstitute;
 
@@ -253,5 +255,51 @@ public sealed class AppStartupTests
         {
             NativeMenu.SetMenu(application, null);
         }
+    }
+
+    [AvaloniaTest]
+    public void On_macOS_the_app_menu_should_offer_About()
+    {
+        Application application = Application.Current!;
+        try
+        {
+            Create(new DesktopEnvironment(DesktopPlatform.MacOS)).Run(Lifetime());
+
+            NativeMenuItem about = NativeMenu.GetMenu(application)!.Items.OfType<NativeMenuItem>().First();
+            about.Header.Should().Be("About Git Extensions");
+            _startup!.MainWindow!.FindControl<Menu>("mainMenuStrip")!.IsVisible.Should().BeFalse();
+        }
+        finally
+        {
+            NativeMenu.SetMenu(application, null);
+        }
+    }
+
+    [AvaloniaTest]
+    public void Start_should_bind_the_main_window_to_its_view_model()
+    {
+        Create().Run(Lifetime());
+
+        _startup!.MainWindow!.DataContext.Should().BeOfType<FormBrowseViewModel>();
+        _startup.MainWindow.FindControl<Menu>("mainMenuStrip")!.IsVisible.Should().BeTrue();
+    }
+
+    [AvaloniaTest]
+    public void ShowAbout_should_open_the_translated_About_box_owned_by_the_main_window()
+    {
+        AppSettings.Translation = "German";
+        Create().Run(Lifetime());
+        _startup!.MainWindow!.Show();
+        Window? opened = null;
+        _startup.Dialogs!.Opened += (_, window) => opened = window;
+
+        _ = _startup.ShowAboutAsync();
+        Pump();
+
+        FormAbout about = opened.Should().BeOfType<FormAbout>().Subject;
+        about.Owner.Should().BeSameAs(_startup.MainWindow);
+        about.DataContext.Should().BeOfType<FormAboutViewModel>();
+        about.FindControl<TextBlock>("label2")!.Text.Should().NotBe("Git Extensions is open source. Get involved!");
+        about.Close();
     }
 }
