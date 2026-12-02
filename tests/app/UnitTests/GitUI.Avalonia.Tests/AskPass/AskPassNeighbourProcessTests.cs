@@ -22,6 +22,7 @@ public sealed class AskPassNeighbourProcessTests
     private const string PassphrasePrompt = "Enter passphrase for key '/home/user/.ssh/id_test': ";
     private const int NotAskPassExitCode = 2;
     private const int LongPromptLength = 20_000;
+    private const int MaxStartSeconds = 15;
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(60);
     private static readonly UTF8Encoding Utf8 = new(encoderShouldEmitUTF8Identifier: false);
 
@@ -68,6 +69,22 @@ public sealed class AskPassNeighbourProcessTests
 
         result.ExitCode.Should().Be(0, result.StandardError);
         result.Output.Should().Equal(Utf8.GetBytes("\n"));
+    }
+
+    [TestCase(null)]
+    [TestCase("unix:path=/nonexistent/ge016-bus")]
+    public async Task D50_without_a_desktop_portal_the_prompt_should_still_open_and_answer_within_the_bound(string? busAddress)
+    {
+        // The settings read is bounded (2 s); an absent session bus must not stall ssh or git behind the prompt.
+        ProcessStartInfo startInfo = HostStartInfo(PassphrasePrompt, mode: null, text: "secret", key: "Enter");
+        startInfo.Environment["DBUS_SESSION_BUS_ADDRESS"] = busAddress;
+        Stopwatch watch = Stopwatch.StartNew();
+
+        ProcessResult result = await RunAsync(startInfo);
+
+        result.ExitCode.Should().Be(0, result.StandardError);
+        result.Output.Should().Equal(Utf8.GetBytes("secret\n"));
+        watch.Elapsed.Should().BeLessThan(TimeSpan.FromSeconds(MaxStartSeconds), "the portal read is bounded");
     }
 
     [Test]

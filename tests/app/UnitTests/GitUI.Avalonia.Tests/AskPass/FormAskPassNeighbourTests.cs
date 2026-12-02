@@ -1,4 +1,5 @@
-﻿using Avalonia.Controls;
+﻿using Avalonia.Automation;
+using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
 using Avalonia.Input;
@@ -31,6 +32,26 @@ public sealed class FormAskPassNeighbourTests
         }
 
         _opened.Clear();
+    }
+
+    [AvaloniaTest]
+    public void D51_a_prompt_with_an_input_should_not_repeat_the_question_as_help_text_on_the_buttons()
+    {
+        FormAskPass window = Open("Enter passphrase: ", null);
+
+        window.Buttons.Should().OnlyContain(button => string.IsNullOrEmpty(AutomationProperties.GetHelpText(button)));
+        AutomationProperties.GetHelpText(window).Should().Be("Enter passphrase: ");
+    }
+
+    [AvaloniaTest]
+    public void D51_every_button_without_an_input_and_the_window_should_carry_the_question()
+    {
+        const string Prompt = "Allow use of key?";
+
+        FormAskPass window = Open(Prompt, "confirm");
+
+        window.Buttons.Should().HaveCount(2).And.OnlyContain(button => AutomationProperties.GetHelpText(button) == Prompt);
+        AutomationProperties.GetHelpText(window).Should().Be(Prompt);
     }
 
     [AvaloniaTest]
