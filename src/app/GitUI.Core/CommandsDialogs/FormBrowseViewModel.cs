@@ -26,6 +26,9 @@ public sealed partial class FormBrowseViewModel : ObservableObject
     /// <summary>The name of <c>MainSplitContainer</c>, whose first side is the left panel.</summary>
     public const string MainSplitterName = "MainSplitContainer";
 
+    // English only, with no translation key: WinForms had no such message (D76, as for NotPorted).
+    private const string CannotOpenFolderFormat = "Could not open the folder \"{0}\" in the file manager.";
+
     private readonly TranslationString _commitButtonText = new("Commit");
     private readonly TranslationString _pullFetch = new("Fetch");
     private readonly TranslationString _pullFetchAll = new("Fetch all");
@@ -38,6 +41,7 @@ public sealed partial class FormBrowseViewModel : ObservableObject
     private readonly Func<FormAboutViewModel> _createAbout;
     private readonly IMessageBoxService _messageBoxes;
     private readonly IBrowseSettings _settings;
+    private readonly IFileManager? _fileManager;
 
     /// <summary>Initializes a new instance of the <see cref="FormBrowseViewModel"/> class.</summary>
     /// <param name="dialogs">Opens the dialogs.</param>
@@ -45,12 +49,14 @@ public sealed partial class FormBrowseViewModel : ObservableObject
     /// <param name="messageBoxes">Shows the "not ported yet" messages.</param>
     /// <param name="settings">The layout, toolbar and pull settings.</param>
     /// <param name="repository">The repository to show; <see langword="null"/> for the Dashboard.</param>
-    public FormBrowseViewModel(IDialogService dialogs, Func<FormAboutViewModel> createAbout, IMessageBoxService messageBoxes, IBrowseSettings settings, BrowseRepository? repository = null)
+    /// <param name="fileManager">Opens the working folder (Repository → File Explorer); <see langword="null"/> reports it as not ported.</param>
+    public FormBrowseViewModel(IDialogService dialogs, Func<FormAboutViewModel> createAbout, IMessageBoxService messageBoxes, IBrowseSettings settings, BrowseRepository? repository = null, IFileManager? fileManager = null)
     {
         _dialogs = dialogs;
         _createAbout = createAbout;
         _messageBoxes = messageBoxes;
         _settings = settings;
+        _fileManager = fileManager;
         Repository = repository;
         CommitInfoPosition = settings.CommitInfoPosition;
         ShowSplitViewLayout = settings.ShowSplitViewLayout;
@@ -194,6 +200,27 @@ public sealed partial class FormBrowseViewModel : ObservableObject
     }
 
     partial void OnShowSplitViewLayoutChanged(bool value) => _settings.ShowSplitViewLayout = value;
+
+    /// <summary>Repository → File Explorer: opens the working folder in the file manager; tells the user if it cannot.</summary>
+    [RelayCommand]
+    private async Task OpenRepositoryFolderAsync()
+    {
+        if (Repository is not { } repository)
+        {
+            return;
+        }
+
+        if (_fileManager is null)
+        {
+            await NotPorted.ShowAsync(_messageBoxes, this, "File Explorer");
+            return;
+        }
+
+        if (!await _fileManager.OpenFolderAsync(repository.WorkingDirectory))
+        {
+            await _messageBoxes.ShowAsync(this, string.Format(CannotOpenFolderFormat, repository.WorkingDirectory), AppSettings.ApplicationName, MessageBoxButtons.OK, MessageBoxIcon.Error);
+        }
+    }
 
     /// <summary>A command whose dialog or action is not ported yet: says so.</summary>
     /// <param name="command">The command's text, as shown.</param>
