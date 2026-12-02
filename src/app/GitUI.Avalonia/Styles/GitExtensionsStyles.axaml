@@ -133,33 +133,43 @@
     <Setter Property="Foreground" Value="{DynamicResource GE.Link.Foreground}" />
   </Style>
   <!--
-    §5.8 Tabs: header in the UI font size and ControlText (never GrayText, contrast ≥ 4.5:1), min height 21, raised
-    rectangular tabs; the selected one is joined to the page, which has a 1 px border (GE-007-UX1).
+    §5.8 Tabs: header in the UI font size and ControlText (never GrayText, contrast ≥ 4.5:1), min height 21. Unselected
+    headers are raised rectangles on GE.Tab.Background with a 1 px frame (top, left, right). The selected header is on
+    the page colour, 1 px taller and drawn over the page's top border, so it is joined to the page (GE-007-UX1, UX3).
+    The values are set on the TabItem: its template binds them to the content presenter (TemplateBinding outranks a
+    style on the template part).
   -->
   <Style Selector="TabItem">
     <Setter Property="FontSize" Value="{DynamicResource FontSizeNormal}" />
     <Setter Property="Foreground" Value="{DynamicResource GE.Sys.ControlText}" />
-    <Setter Property="MinHeight" Value="21" />
-    <Setter Property="Padding" Value="6,2" />
-    <Setter Property="Margin" Value="0,2,0,0" />
-    <Setter Property="VerticalContentAlignment" Value="Center" />
-  </Style>
-  <Style Selector="TabItem /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="Background" Value="{DynamicResource GE.Tab.Background}" />
     <Setter Property="BorderBrush" Value="{DynamicResource GE.Tab.Border}" />
     <Setter Property="BorderThickness" Value="1,1,1,0" />
+    <Setter Property="MinHeight" Value="21" />
+    <Setter Property="Padding" Value="6,2" />
+    <Setter Property="Margin" Value="0,2,-1,0" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+  </Style>
+  <Style Selector="TabItem:pointerover">
+    <Setter Property="Background" Value="{DynamicResource GE.Tab.BackgroundHover}" />
   </Style>
   <Style Selector="TabItem:pointerover /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="Background" Value="{DynamicResource GE.Tab.BackgroundHover}" />
   </Style>
   <Style Selector="TabItem:selected">
-    <Setter Property="Margin" Value="0,0,0,-1" />
+    <Setter Property="Background" Value="{DynamicResource GE.Tab.BackgroundSelected}" />
     <Setter Property="Foreground" Value="{DynamicResource GE.Sys.ControlText}" />
+    <Setter Property="Margin" Value="0,0,-1,-1" />
+    <Setter Property="ZIndex" Value="1" />
   </Style>
-  <Style Selector="TabItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+  <Style Selector="TabItem:selected /template/ ContentPresenter#PART_ContentPresenter, TabItem:selected:pointerover /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="Background" Value="{DynamicResource GE.Tab.BackgroundSelected}" />
   </Style>
+  <Style Selector="TabControl /template/ ItemsPresenter#PART_ItemsPresenter">
+    <Setter Property="ZIndex" Value="1" />
+  </Style>
   <Style Selector="TabControl /template/ ContentPresenter#PART_SelectedContentHost">
+    <Setter Property="Background" Value="{DynamicResource GE.Tab.BackgroundSelected}" />
     <Setter Property="BorderBrush" Value="{DynamicResource GE.Tab.Border}" />
     <Setter Property="BorderThickness" Value="1" />
   </Style>

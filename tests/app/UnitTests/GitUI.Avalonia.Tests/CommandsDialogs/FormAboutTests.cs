@@ -128,6 +128,9 @@ public sealed class FormAboutTests
 
         about.Title.Should().Be(" ");
         AutomationProperties.GetName(about).Should().Be("About Git Extensions");
+
+        // What assistive technology reads: the window's automation peer (GE-007-D3).
+        global::Avalonia.Automation.Peers.ControlAutomationPeer.CreatePeerForElement(about).GetName().Should().Be("About Git Extensions");
         AutomationProperties.GetName(Named<HyperlinkButton>(about, "pictureDonate")).Should().Be("Donate");
         about.CanResize.Should().BeFalse();
         about.CanMinimize.Should().BeFalse();
@@ -304,6 +307,8 @@ public sealed class FormAboutTests
             tab.Bounds.Height.Should().BeGreaterThanOrEqualTo(21);
         }
 
+        List<TabItem> tabs = [.. contributors.GetLogicalDescendants().OfType<TabItem>()];
+        TabPixels.ShouldBeDrawnAsTabs(contributors, contributors.GetLogicalDescendants().OfType<TabControl>().Single(), tabs[0], tabs[1]);
         Screenshots.Save(contributors, $"GE-007-FormContributors-linux-{themeName}-tabs");
     }
 }

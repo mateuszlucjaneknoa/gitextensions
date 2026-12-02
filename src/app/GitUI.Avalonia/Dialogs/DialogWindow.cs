@@ -1,4 +1,6 @@
-﻿using Avalonia.Controls;
+﻿using Avalonia.Automation;
+using Avalonia.Automation.Peers;
+using Avalonia.Controls;
 using Avalonia.Controls.Platform;
 using Avalonia.Input;
 using GitUI.Avalonia.Platform;
@@ -38,6 +40,9 @@ public class DialogWindow : Window
     }
 
     /// <inheritdoc/>
+    protected override AutomationPeer OnCreateAutomationPeer() => new DialogWindowAutomationPeer(this);
+
+    /// <inheritdoc/>
     protected override void OnKeyDown(KeyEventArgs e)
     {
         base.OnKeyDown(e);
@@ -46,5 +51,15 @@ public class DialogWindow : Window
             e.Handled = true;
             Close();
         }
+    }
+
+    /// <summary>
+    ///  The window's peer: the accessible name (<see cref="AutomationProperties.NameProperty"/>) wins over the title, so a
+    ///  dialog with a blank title is still announced by name (D37, GE-007-D3). Avalonia's window peer reads only the title.
+    /// </summary>
+    private sealed class DialogWindowAutomationPeer(Window owner) : WindowAutomationPeer(owner)
+    {
+        protected override string? GetNameCore()
+            => AutomationProperties.GetName(Owner) is { Length: > 0 } name ? name : base.GetNameCore();
     }
 }
