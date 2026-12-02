@@ -533,4 +533,198 @@ public sealed class FormBrowseShellAcceptanceTests
 
         exitRequested.Should().BeFalse();
     }
+
+    // ---- Re-test (G11/G12): neighbours of the fixes at 01ae27f5a ----
+
+    // Commands that run on the Dashboard: the hotkeys of the menus it shows (Start: Open, Exit; Dashboard: Refresh; Tools:
+    // Git bash, Git GUI, gitk, Settings, Git command log), as WinForms hid the other menus there (GE-012-D1).
+    private static readonly HashSet<string> _dashboardCommandNames = new(StringComparer.Ordinal)
+    {
+        "OpenRepo", "GitBash", "GitGui", "GitGitK", "OpenSettings", "GitCommandLog", "Refresh",
+    };
+
+    private static IEnumerable<HotkeyDefinition> WindowAndGridDefinitions()
+        => FormBrowseHotkeys.All.Concat(FormBrowseHotkeys.MenuShortcuts).Concat(RevisionGridHotkeys.All);
+
+    private static IEnumerable<TestCaseData> LinuxGestures()
+        => WindowAndGridDefinitions()
+            .Where(definition => definition.Resolve(_linux) is not null)
+            .Select(definition => new TestCaseData(definition.Command.GetType().Name + "." + definition.Command, definition.Resolve(_linux)!.ToString())
+                .SetArgDisplayNames(definition.Command.GetType().Name + "." + definition.Command));
+
+    // GE-012-D1 neighbours: on the Dashboard every hotkey of the window and the grid starts nothing unless its command
+    // belongs to a menu the Dashboard shows; the window stays on the Dashboard.
+    [AvaloniaTest]
+    [TestCaseSource(nameof(LinuxGestures))]
+    public void AC1_Dashboard_EveryHotkey_RunsOnlyTheDashboardMenusCommands(string command, string gesture)
+    {
+        FormBrowse window = _windows.Open(_linux, repository: null);
+        string name = command[(command.IndexOf('.') + 1)..];
+        bool windowCommand = !command.StartsWith(nameof(RevisionGridCommand), StringComparison.Ordinal);
+
+        Press(window, KeyGesture.Parse(gesture));
+
+        MessageCount().Should().Be(windowCommand && _dashboardCommandNames.Contains(name) ? 1 : 0);
+        _windows.ViewModel!.IsDashboard.Should().BeTrue();
+    }
+
+    private static IEnumerable<TestCaseData> GridCommands(bool textEditing)
+    {
+        foreach (DesktopEnvironment environment in new[] { _linux, _macOS })
+        {
+            HashSet<KeyGesture> windowGestures = [.. FormBrowseHotkeys.All.Concat(FormBrowseHotkeys.MenuShortcuts)
+                .Select(definition => definition.Resolve(environment)).OfType<KeyGesture>()];
+            foreach (HotkeyDefinition definition in RevisionGridHotkeys.All)
+            {
+                if (definition.Resolve(environment) is not { } gesture || windowGestures.Contains(gesture)
+                    || TextEditKeys.IsTextEditKey(gesture.Key, gesture.KeyModifiers, environment) != textEditing)
+                {
+                    continue;
+                }
+
+                string platform = environment.IsMacOS ? "macOS" : "Linux";
+                yield return new TestCaseData(environment.IsMacOS, gesture.ToString()).SetArgDisplayNames(platform, definition.Command.ToString());
+            }
+        }
+    }
+
+    private static IEnumerable<TestCaseData> GridCommandsOnTextEditingKeys() => GridCommands(textEditing: true);
+
+    private static IEnumerable<TestCaseData> GridCommandsOnOtherKeys() => GridCommands(textEditing: false);
+
+    // Sanity I2 neighbours, the whole class: every grid command whose key is a text-editing key (Delete, Ctrl+X,
+    // Ctrl+Shift+X, Ctrl+←/→ …) starts nothing with the left panel focused and runs once with the grid focused.
+    [AvaloniaTest]
+    [TestCaseSource(nameof(GridCommandsOnTextEditingKeys))]
+    public void AC3_GridCommandOnATextEditingKey_RunsOnlyWithTheGridFocused(bool macOS, string gesture)
+    {
+        FormBrowse window = _windows.Open(macOS ? _macOS : _linux, BrowseWindows.SampleRepository);
+        window.repoObjectsTree.Focus();
+
+        Press(window, KeyGesture.Parse(gesture));
+        MessageCount().Should().Be(0);
+
+        window.RevisionGrid.Focus();
+        Press(window, KeyGesture.Parse(gesture));
+        MessageCount().Should().Be(1);
+    }
+
+    // Sanity I2 neighbours: every other grid command still runs from anywhere in the window, as WinForms routed the
+    // form's keys to the grid (F2, Ctrl+Shift+A, Alt+←, …).
+    [AvaloniaTest]
+    [TestCaseSource(nameof(GridCommandsOnOtherKeys))]
+    public void AC3_GridCommandOnAnotherKey_RunsOnceFromTheLeftPanel(bool macOS, string gesture)
+    {
+        FormBrowse window = _windows.Open(macOS ? _macOS : _linux, BrowseWindows.SampleRepository);
+        window.repoObjectsTree.Focus();
+
+        Press(window, KeyGesture.Parse(gesture));
+
+        MessageCount().Should().Be(1);
+    }
+
+    // D85 neighbours: on each platform no key belongs to two different commands of the window and the grid (a command
+    // both define, such as GoToParent, is one command; the window's runs).
+    [Test]
+    [TestCase(false)]
+    [TestCase(true)]
+    public void AC3_NoKeyIsSharedByTwoDifferentCommands(bool macOS)
+    {
+        DesktopEnvironment environment = macOS ? _macOS : _linux;
+
+        IEnumerable<string> shared = WindowAndGridDefinitions()
+            .Where(definition => definition.Resolve(environment) is not null)
+            .GroupBy(definition => definition.Resolve(environment)!)
+            .Where(group => group.Select(definition => definition.Command.ToString()).Distinct().Count() > 1)
+            .Select(group => $"{group.Key}: {string.Join(", ", group.Select(definition => definition.Command))}");
+
+        shared.Should().BeEmpty();
+    }
+
+    // D85: on macOS ⌃⌘T toggles tags with the grid focused, and ⌥⌘T is Git bash's, run by the native Tools menu (S5),
+    // so the window runs nothing for it (before D85 it ran Show tags).
+    [AvaloniaTest]
+    public void AC3_MacOS_ShowTagsAndGitBash_HaveTheirOwnKeys()
+    {
+        FormBrowse window = _windows.Open(_macOS, BrowseWindows.SampleRepository);
+        window.RevisionGrid.Focus();
+
+        Press(window, KeyGesture.Parse("Ctrl+Meta+T"));
+        string tags = (string)_windows.MessageBoxes.ReceivedCalls().Single().GetArguments()[1]!;
+        _windows.MessageBoxes.ClearReceivedCalls();
+        Press(window, KeyGesture.Parse("Meta+Alt+T"));
+
+        tags.Should().Contain("tags");
+        MessageCount().Should().Be(0);
+        window.Hotkeys.HandledByNativeMenu.Should().Contain(FormBrowseCommand.GitBash);
+    }
+
+    // Sanity I3 neighbour: a window made smaller after it opened still leaves the right side its minimum (WinForms moved
+    // the splitter so that Panel2MinSize stays visible).
+    [AvaloniaTest]
+    public void AC2_WindowShrunkAfterOpening_LeavesTheRightSideItsMinimum()
+    {
+        _windows.Settings.Splitters["MainSplitContainer"] = new SplitterState(1200, 1100, false, false);
+        FormBrowse window = _windows.Open(_linux, BrowseWindows.SampleRepository);
+        window.Width = 1280;
+        window.Height = 800;
+        BrowseWindows.Pump();
+
+        window.Width = 700;
+        BrowseWindows.Pump();
+
+        window.MainSplitContainer.ColumnDefinitions[2].ActualWidth.Should().BeGreaterThanOrEqualTo(SplitterDefinition.DefaultMinSize);
+        window.MainSplitContainer.ColumnDefinitions[0].ActualWidth.Should().BeLessThanOrEqualTo(700 - 6 - SplitterDefinition.DefaultMinSize);
+    }
+
+    // Sanity I3 neighbour: a left panel stored for a larger window, opened in a small one, leaves the rest its minimum.
+    [AvaloniaTest]
+    public void AC2_StoredForALargerWindow_OpenedSmall_LeavesTheRightSideItsMinimum()
+    {
+        _windows.Settings.Splitters["MainSplitContainer"] = new SplitterState(1200, 1100, false, false);
+        FormBrowse window = _windows.Open(_linux, BrowseWindows.SampleRepository, show: false);
+        window.Width = 700;
+        window.Height = 500;
+        window.Show();
+        BrowseWindows.Pump();
+
+        window.MainSplitContainer.ColumnDefinitions[2].ActualWidth.Should().BeGreaterThanOrEqualTo(SplitterDefinition.DefaultMinSize);
+    }
+
+    // Sanity I3 neighbour (class of GE-012-D5): commit info beside the graph keeps its fixed 507 px; a window made narrow
+    // after opening must still show the revision grid at its minimum, not push it out of the window.
+    [AvaloniaTest]
+    public void AC2_WindowShrunkAfterOpening_WithCommitInfoRight_KeepsTheRevisionGridInTheWindow()
+    {
+        _windows.Settings.CommitInfoPosition = CommitInfoPosition.RightwardFromList;
+        FormBrowse window = _windows.Open(_linux, BrowseWindows.SampleRepository);
+        window.Width = 1280;
+        window.Height = 800;
+        BrowseWindows.Pump();
+        _windows.ViewModel!.ToggleLeftPanelCommand.Execute(null);
+
+        window.Width = 450;
+        BrowseWindows.Pump();
+
+        window.RevisionsSplitContainer.ColumnDefinitions[2].ActualWidth.Should().BeLessThanOrEqualTo(450 - 6 - SplitterDefinition.DefaultMinSize);
+    }
+
+    // Sanity I3 neighbour (class of GE-012-D5): the output history (LeftSplitContainer, fixed bottom side) made tall,
+    // then the window made low: the left panel above it keeps its minimum inside the window.
+    [AvaloniaTest]
+    public void AC2_WindowShrunkAfterOpening_WithATallOutputHistory_KeepsTheLeftPanelInTheWindow()
+    {
+        _windows.Settings.OutputHistoryPanelVisible = true;
+        _windows.Settings.Splitters["LeftSplitContainer"] = new SplitterState(800, 100, false, false);
+        FormBrowse window = _windows.Open(_linux, BrowseWindows.SampleRepository);
+        window.Width = 1280;
+        window.Height = 900;
+        BrowseWindows.Pump();
+
+        window.Height = 400;
+        BrowseWindows.Pump();
+
+        window.LeftSplitContainer.RowDefinitions[2].ActualHeight.Should().BeLessThanOrEqualTo(window.LeftSplitContainer.Bounds.Height - 7 - SplitterDefinition.DefaultMinSize);
+        window.LeftSplitContainer.Bounds.Height.Should().BeLessThanOrEqualTo(400);
+    }
 }
