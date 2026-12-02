@@ -163,12 +163,6 @@ public static partial class AppSettings
         _documentationBaseUrl = $"https://git-extensions-documentation.readthedocs.org/{docVersion}";
     }
 
-    public static bool? TelemetryEnabled
-    {
-        get => GetBool("TelemetryEnabled");
-        set => SetBool("TelemetryEnabled", value);
-    }
-
     public static string AutoNormaliseSymbol
     {
         // when persisted "" is treated as null, so use "+" instead
@@ -1217,49 +1211,6 @@ public static partial class AppSettings
     {
         get => GetBool("StartWithRecentWorkingDir", false);
         set => SetBool("StartWithRecentWorkingDir", value);
-    }
-
-    public static string Plink
-    {
-        get => GetString("plink", Environment.GetEnvironmentVariable("GITEXT_PLINK") ?? "");
-        set
-        {
-            if (value != Environment.GetEnvironmentVariable("GITEXT_PLINK"))
-            {
-                SetString("plink", value);
-            }
-        }
-    }
-
-    public static string Puttygen
-    {
-        get => GetString("puttygen", Environment.GetEnvironmentVariable("GITEXT_PUTTYGEN") ?? "");
-        set
-        {
-            if (value != Environment.GetEnvironmentVariable("GITEXT_PUTTYGEN"))
-            {
-                SetString("puttygen", value);
-            }
-        }
-    }
-
-    /// <summary>Gets the path to Pageant (SSH auth agent).</summary>
-    public static string Pageant
-    {
-        get => GetString("pageant", Environment.GetEnvironmentVariable("GITEXT_PAGEANT") ?? "");
-        set
-        {
-            if (value != Environment.GetEnvironmentVariable("GITEXT_PAGEANT"))
-            {
-                SetString("pageant", value);
-            }
-        }
-    }
-
-    public static bool AutoStartPageant
-    {
-        get => GetBool("autostartpageant", true);
-        set => SetBool("autostartpageant", value);
     }
 
     public static bool MarkIllFormedLinesInCommitMsg

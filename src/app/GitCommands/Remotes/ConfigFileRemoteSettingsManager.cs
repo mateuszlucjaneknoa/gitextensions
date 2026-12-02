@@ -53,13 +53,12 @@ public interface IConfigFileRemoteSettingsManager
     ///   <para>If updating an existing remote and the URL changed, it will result in remote URL change and prompt for "remote update".</para>
     /// </param>
     /// <param name="remotePushUrl">An optional alternative remote push URL.</param>
-    /// <param name="remotePuttySshKey">An optional Putty SSH key.</param>
     /// <param name="remoteColor">An optional color for the remote.</param>
     /// <param name="remotePrefix">An optional prefix for the remote.</param>
     /// <returns>Result of the operation.</returns>
     ConfigFileRemoteSaveResult SaveRemote(
         ConfigFileRemote? remote, string remoteName, string remoteUrl, string? remotePushUrl,
-        string remotePuttySshKey, string? remoteColor, string? remotePrefix);
+        string? remoteColor, string? remotePrefix);
 
     /// <summary>
     ///  Marks the remote as enabled or disabled in .git/config file.
@@ -233,8 +232,7 @@ public class ConfigFileRemoteSettingsManager : IConfigFileRemoteSettingsManager
                 Prefix = module.GetSetting(GetSettingKey(SettingKeyString.RemotePrefix, remote, enabled)),
 
                 // Note: This only gets the last pushurl
-                PushUrl = module.GetSetting(GetSettingKey(SettingKeyString.RemotePushUrl, remote, enabled)),
-                PuttySshKey = module.GetSetting(GetSettingKey(SettingKeyString.RemotePuttySshKey, remote, enabled))
+                PushUrl = module.GetSetting(GetSettingKey(SettingKeyString.RemotePushUrl, remote, enabled))
             }));
         }
     }
@@ -271,7 +269,7 @@ public class ConfigFileRemoteSettingsManager : IConfigFileRemoteSettingsManager
 
     public ConfigFileRemoteSaveResult SaveRemote(
         ConfigFileRemote? remote, string remoteName, string remoteUrl, string? remotePushUrl,
-        string remotePuttySshKey, string? remoteColor, string? remotePrefix)
+        string? remoteColor, string? remotePrefix)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(remoteName);
 
@@ -336,7 +334,6 @@ public class ConfigFileRemoteSettingsManager : IConfigFileRemoteSettingsManager
         }
 
         UpdateSettings(module, remoteName, remoteDisabled, SettingKeyString.RemotePushUrl, remotePushUrl);
-        UpdateSettings(module, remoteName, remoteDisabled, SettingKeyString.RemotePuttySshKey, remotePuttySshKey);
         UpdateSettings(module, remoteName, remoteDisabled, SettingKeyString.RemoteColor, remoteColor);
         UpdateSettings(module, remoteName, remoteDisabled, SettingKeyString.RemotePrefix, remotePrefix);
 
