@@ -860,7 +860,7 @@ public sealed class FormBrowseShellAcceptanceTests
         stops.Should().Contain(window.RevisionGrid, "Tab cycles back to the grid");
     }
 
-    // GE-012-D15 class: on macOS the next/previous tab keys stay ⌃Tab / ⌃⇧Tab (S4) and must reach the window too.
+    // GE-012-D17 class: on macOS the next/previous tab keys stay ⌃Tab / ⌃⇧Tab (S4) and must reach the window too.
     [AvaloniaTest]
     public void AC3_MacOS_ControlTabWithTheGridFocused_SelectsTheNextAndPreviousTab()
     {
