@@ -36,7 +36,6 @@
 
       <_MSBuildCurrentPath>$([MSBuild]::NormalizePath('$(_VSInstallPath)', 'MSBuild', 'Current', 'Bin'))</_MSBuildCurrentPath>
 
-      <_GitExtSshAskPassPath>$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', 'GitExtSshAskPass', 'GitExtSshAskPass.sln'))</_GitExtSshAskPassPath>
       <_GitExtensionsShellExPath>$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', 'GitExtensionsShellEx', 'GitExtensionsShellEx.sln'))</_GitExtensionsShellExPath>
 
       <_ProjectArgs32> /p:Configuration=$(Configuration) /p:Platform=Win32</_ProjectArgs32>
@@ -44,24 +43,6 @@
       <_ProjectArgsARM64> /p:Configuration=$(Configuration) /p:Platform=ARM64</_ProjectArgsARM64>
     </PropertyGroup>
 
-    <!-- Build GitExtSshAskPass project, x86 -->
-    <Exec
-        Condition="'$(TargetPlatform)' != 'arm64'"
-        Command="msbuild.exe $(_GitExtSshAskPassPath) $(_ProjectArgs32) /p:OutDir=$(_OutputPath)GitExtSshAskPass\ /bl:$(_ArtifactsLogDir)\GitExtSshAskPass.binlog"
-        WorkingDirectory="$(_MSBuildCurrentPath)"
-        EchoOff="true"
-        ConsoleToMsBuild="true"
-        StandardOutputImportance="High">
-    </Exec>
-    <!-- Build GitExtSshAskPass project, ARM64 -->
-    <Exec
-        Condition="'$(TargetPlatform)' == 'arm64'"
-        Command="msbuild.exe $(_GitExtSshAskPassPath) $(_ProjectArgsARM64) /p:OutDir=$(_OutputPath)GitExtSshAskPass\ /bl:$(_ArtifactsLogDir)\GitExtSshAskPass.binlog"
-        WorkingDirectory="$(_MSBuildCurrentPath)"
-        EchoOff="true"
-        ConsoleToMsBuild="true"
-        StandardOutputImportance="High">
-    </Exec>
     <!-- Build GitExtensionsShellEx project, x86 -->
     <Exec
         Condition="'$(TargetPlatform)' != 'arm64'"

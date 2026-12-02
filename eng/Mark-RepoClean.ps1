@@ -20,7 +20,6 @@ $submodules | ForEach-Object {
 & git update-index --skip-worktree src/app/GitUI/CommandsDialogs/FormBrowse.cs
 & git update-index --skip-worktree CommonAssemblyInfo.cs
 & git update-index --skip-worktree CommonAssemblyInfoExternals.cs
-& git update-index --skip-worktree src/native/GitExtSshAskPass/SshAskPass.rc2
 & git update-index --skip-worktree src/native/GitExtensionsShellEx/GitExtensionsShellEx.rc
 
 & git status

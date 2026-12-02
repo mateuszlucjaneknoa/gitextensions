@@ -246,9 +246,6 @@
         <?endforeach ?>
       </Component>
       <!-- End shell extensions -->
-      <Component Id="GitExtSshAskPass.exe" Guid="*">
-        <File Source="$(var.ArtifactsBinPath)\GitExtSshAskPass\GitExtSshAskPass.exe" />
-      </Component>
       <Component Id="checksettings.reg" Guid="*">
         <RegistryValue Name="CheckSettings" Value="true" Root="HKCU" Key="$(var.AppRegKey)" Type="string" />
       </Component>
@@ -897,7 +894,6 @@
       <ComponentRef Id="set_telemetry" />
       <ComponentRef Id="checksettings.reg" />
       <ComponentRef Id="InstallDir.reg" />
-      <ComponentRef Id="GitExtSshAskPass.exe" />
       <ComponentRef Id="GitExtensions.newstartmenu" />
       <ComponentRef Id="GitExtensions.startmenu" />
       <!-- Plugin Manager build artifacts -->

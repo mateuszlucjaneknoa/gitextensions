@@ -100,7 +100,6 @@ foreach (string file in assemblyInfoFiles)
 
 // Update native resource files
 UpdateResourceFile(Path.Combine(repoRoot, "src", "native", "GitExtensionsShellEx", "GitExtensionsShellEx.rc"));
-UpdateResourceFile(Path.Combine(repoRoot, "src", "native", "GitExtSshAskPass", "SshAskPass.rc2"));
 
 return 0;
 
