@@ -15,6 +15,9 @@
     <ProjectReference Include="..\..\..\..\src\app\GitUI.Avalonia\GitUI.Avalonia.csproj" />
     <ProjectReference Include="..\..\..\..\src\app\ResourceManager\ResourceManager.csproj" />
     <ProjectReference Include="..\..\..\..\src\app\GitUI.Core\GitUI.Core.csproj" />
+
+    <!-- The askpass test host (GE-016): built first; the process tests run it from its own output folder. -->
+    <ProjectReference Include="..\GitUI.Avalonia.AskPassTestHost\GitUI.Avalonia.AskPassTestHost.csproj" ReferenceOutputAssembly="false" />
   </ItemGroup>
 
   <ItemGroup>
