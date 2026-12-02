@@ -727,4 +727,152 @@ public sealed class FormBrowseShellAcceptanceTests
         window.LeftSplitContainer.RowDefinitions[2].ActualHeight.Should().BeLessThanOrEqualTo(window.LeftSplitContainer.Bounds.Height - 7 - SplitterDefinition.DefaultMinSize);
         window.LeftSplitContainer.Bounds.Height.Should().BeLessThanOrEqualTo(400);
     }
+
+    // ---- Re-test 2 (G11/G12): neighbours of the fixes at 19cfb6d75 ----
+
+    private static object? Focused(FormBrowse window) => window.FocusManager?.GetFocusedElement();
+
+    // GE-012-D5 neighbour: maximised, then restored to a smaller normal size, the left panel leaves the rest its minimum.
+    [AvaloniaTest]
+    public void AC2_MaximisedThenRestoredSmaller_LeavesTheRightSideItsMinimum()
+    {
+        _windows.Settings.Splitters["MainSplitContainer"] = new SplitterState(1200, 1100, false, false);
+        FormBrowse window = _windows.Open(_linux, BrowseWindows.SampleRepository);
+        window.WindowState = WindowState.Maximized;
+        window.Width = 1920;
+        window.Height = 1080;
+        BrowseWindows.Pump();
+
+        window.WindowState = WindowState.Normal;
+        window.Width = 700;
+        window.Height = 500;
+        BrowseWindows.Pump();
+
+        window.MainSplitContainer.ColumnDefinitions[0].ActualWidth.Should().BeLessThanOrEqualTo(700 - 6 - SplitterDefinition.DefaultMinSize);
+        window.MainSplitContainer.ColumnDefinitions[2].ActualWidth.Should().BeGreaterThanOrEqualTo(SplitterDefinition.DefaultMinSize);
+    }
+
+    // GE-012-D5 neighbour: dragging the outer (main) splitter right narrows the graph area; the commit info beside the
+    // graph (fixed 507 px) then gives way so the revision grid keeps its minimum.
+    [AvaloniaTest]
+    public void AC2_OuterSplitterMovedRight_CommitInfoBesideTheGraphGivesWay()
+    {
+        _windows.Settings.CommitInfoPosition = CommitInfoPosition.RightwardFromList;
+        FormBrowse window = _windows.Open(_linux, BrowseWindows.SampleRepository);
+        window.Width = 1280;
+        window.Height = 800;
+        BrowseWindows.Pump();
+
+        window.MainSplitContainer.ColumnDefinitions[0].Width = new GridLength(900);
+        BrowseWindows.Pump();
+
+        double area = window.RevisionsSplitContainer.Bounds.Width;
+        area.Should().BeLessThan(507 + 6 + SplitterDefinition.DefaultMinSize, "the scenario must need the clamp");
+        window.RevisionsSplitContainer.ColumnDefinitions[0].ActualWidth.Should().BeGreaterThanOrEqualTo(SplitterDefinition.DefaultMinSize);
+        window.RevisionsSplitContainer.ColumnDefinitions[2].ActualWidth.Should().BeLessThanOrEqualTo(area - 6 - SplitterDefinition.DefaultMinSize);
+    }
+
+    // GE-012-D5 neighbour: shrunk and grown again, the fixed side is never below its own minimum and the window keeps
+    // both sides inside it.
+    [AvaloniaTest]
+    public void AC2_ShrunkThenGrownAgain_BothSidesStayInsideTheWindow()
+    {
+        _windows.Settings.Splitters["MainSplitContainer"] = new SplitterState(1200, 400, false, false);
+        FormBrowse window = _windows.Open(_linux, BrowseWindows.SampleRepository);
+        window.Width = 1280;
+        BrowseWindows.Pump();
+        window.Width = 300;
+        BrowseWindows.Pump();
+
+        window.Width = 1280;
+        BrowseWindows.Pump();
+
+        double left = window.MainSplitContainer.ColumnDefinitions[0].ActualWidth;
+        left.Should().BeGreaterThanOrEqualTo(192, "the left panel's Designer minimum");
+        (left + 6 + window.MainSplitContainer.ColumnDefinitions[2].ActualWidth).Should().BeApproximately(window.MainSplitContainer.Bounds.Width, 1);
+    }
+
+    // Keyboard regression (F1/F2): outside menu mode Ctrl+Tab is still FocusNextTab and Ctrl+Shift+Tab FocusPrevTab.
+    [AvaloniaTest]
+    public void AC3_CtrlTabWithTheGridFocused_StillSelectsTheNextAndPreviousTab()
+    {
+        FormBrowse window = _windows.Open(_linux, BrowseWindows.SampleRepository);
+        window.RevisionGrid.Focus();
+        object? first = window.CommitInfoTabControl.SelectedItem;
+
+        Press(window, KeyGesture.Parse("Ctrl+Tab"));
+        object? second = window.CommitInfoTabControl.SelectedItem;
+        Press(window, KeyGesture.Parse("Ctrl+Shift+Tab"));
+
+        second.Should().NotBeSameAs(first);
+        window.CommitInfoTabControl.SelectedItem.Should().BeSameAs(first);
+        Focused(window).Should().BeSameAs(window.RevisionGrid);
+    }
+
+    // Keyboard regression: in the filter box (focused with Ctrl+E, not menu mode) Ctrl+Tab is the WinForms FocusNextTab
+    // hotkey, as in WinForms (ToolStrip keyboard mode starts only from the menu bar); it does not jump to another toolbar.
+    [AvaloniaTest]
+    public void AC3_CtrlTabInTheFilterBoxOutsideMenuMode_SelectsTheNextTab()
+    {
+        FormBrowse window = _windows.Open(_linux, BrowseWindows.SampleRepository);
+        window.RevisionGrid.Focus();
+        Press(window, KeyGesture.Parse("Ctrl+E"));
+        object? first = window.CommitInfoTabControl.SelectedItem;
+
+        Press(window, KeyGesture.Parse("Ctrl+Tab"));
+
+        window.CommitInfoTabControl.SelectedItem.Should().NotBeSameAs(first);
+    }
+
+    // Keyboard regression: F10 then Esc closes the menu bar, gives the focus back to the grid, and hotkeys work again.
+    [AvaloniaTest]
+    public void AC3_F10ThenEsc_ReturnsToTheGridAndHotkeysWork()
+    {
+        FormBrowse window = _windows.Open(_linux, BrowseWindows.SampleRepository);
+        window.RevisionGrid.Focus();
+
+        Press(window, KeyGesture.Parse("F10"));
+        window.mainMenuStrip.IsOpen.Should().BeTrue();
+        Press(window, KeyGesture.Parse("Escape"));
+        Press(window, KeyGesture.Parse("Escape"));
+
+        window.mainMenuStrip.IsOpen.Should().BeFalse();
+        Press(window, KeyGesture.Parse("Ctrl+Alt+C"));
+        _windows.ViewModel!.IsLeftPanelVisible.Should().BeFalse();
+        window.IsVisible.Should().BeTrue();
+    }
+
+    // Keyboard regression (G1, R7): Tab from the revision grid never lands on a menu item or a toolbar item.
+    [AvaloniaTest]
+    public void AC3_TabFromTheGrid_NeverReachesTheMenuOrToolbars()
+    {
+        FormBrowse window = _windows.Open(_linux, BrowseWindows.SampleRepository);
+        window.RevisionGrid.Focus();
+        List<object?> stops = [];
+
+        for (int i = 0; i < 12; i++)
+        {
+            Press(window, KeyGesture.Parse("Tab"));
+            stops.Add(Focused(window));
+        }
+
+        stops.Should().NotContain(stop => stop is MenuItem || ToolbarKeyboard.ToolbarOf(stop) != null);
+        stops.Should().Contain(window.RevisionGrid, "Tab cycles back to the grid");
+    }
+
+    // GE-012-D15 class: on macOS the next/previous tab keys stay ⌃Tab / ⌃⇧Tab (S4) and must reach the window too.
+    [AvaloniaTest]
+    public void AC3_MacOS_ControlTabWithTheGridFocused_SelectsTheNextAndPreviousTab()
+    {
+        FormBrowse window = _windows.Open(_macOS, BrowseWindows.SampleRepository);
+        window.RevisionGrid.Focus();
+        object? first = window.CommitInfoTabControl.SelectedItem;
+
+        Press(window, KeyGesture.Parse("Ctrl+Tab"));
+        object? second = window.CommitInfoTabControl.SelectedItem;
+        Press(window, KeyGesture.Parse("Ctrl+Shift+Tab"));
+
+        second.Should().NotBeSameAs(first);
+        window.CommitInfoTabControl.SelectedItem.Should().BeSameAs(first);
+    }
 }
