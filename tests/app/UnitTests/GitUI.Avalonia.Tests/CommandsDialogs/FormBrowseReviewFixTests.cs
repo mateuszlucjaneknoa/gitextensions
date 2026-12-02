@@ -367,6 +367,24 @@ public sealed class FormBrowseReviewFixTests
         Screenshots.Save(window, $"GE-012-FormBrowse-linux-{themeName}-tabs");
     }
 
+    [AvaloniaTest]
+    [TestCase("light", false)]
+    [TestCase("dark", false)]
+    [TestCase("light", true)]
+    [TestCase("dark", true)]
+    public void Tab_headers_should_be_drawn_raised_with_the_selected_one_joined_to_the_page(string themeName, bool highContrast)
+    {
+        // GE-007-UX3 / GE-007-D4: the drawn pixels, not the resources.
+        AppThemes.Pin(new ThemeId(themeName, isBuiltin: true), highContrast);
+        FormBrowse window = _windows.Open(_linux, BrowseWindows.SampleRepository);
+        window.Width = 1280;
+        window.Height = 800;
+        BrowseWindows.Pump();
+
+        TabPixels.ShouldBeDrawnAsTabs(window, window.CommitInfoTabControl, window.CommitInfoTabPage, window.DiffTabPage);
+        Screenshots.Save(window, $"GE-012-FormBrowse-linux-{themeName}{(highContrast ? "-hc" : string.Empty)}-tabs-drawn");
+    }
+
     private static Color ToDrawing(global::Avalonia.Media.Color color) => Color.FromArgb(color.A, color.R, color.G, color.B);
 
     private static double Contrast(Color a, Color b) => ContrastAdjuster.ContrastRatio(a, b);

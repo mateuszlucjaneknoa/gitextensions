@@ -2,6 +2,7 @@
 using System.Reflection;
 using Avalonia;
 using Avalonia.Automation;
+using Avalonia.Automation.Peers;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Data;
@@ -12,6 +13,8 @@ using Avalonia.LogicalTree;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
 using CommunityToolkit.Mvvm.Input;
 using GitCommands;
 using GitExtensions.Extensibility.Git;
@@ -43,6 +46,12 @@ public partial class FormBrowse : Window
     /// <summary>The text of a panel that is not ported yet. English: temporary, no translation key (D76).</summary>
     public const string PlaceholderFormat = "{0}: not ported yet";
 
+    /// <summary>The accessible name of the left-panel placeholder (English, D76).</summary>
+    public const string LeftPanelName = "Left panel";
+
+    /// <summary>The accessible name of the revision-grid placeholder (English, D76).</summary>
+    public const string RevisionGridName = "Revision grid";
+
     /// <summary>The name prefix of the hidden fetch/pull buttons (WinForms <c>FetchPullToolbarShortcutsPrefix</c>).</summary>
     public const string PullShortcutPrefix = FormBrowseViewModel.PullShortcutPrefix;
 
@@ -51,6 +60,9 @@ public partial class FormBrowse : Window
     {
         "aboutToolStripMenuItem", "settingsToolStripMenuItem", "exitToolStripMenuItem",
     };
+
+    // The text box of an editable combo box (Simple theme).
+    private const string EditableTextPart = "PART_EditableTextBox";
 
     private const string IconUriFormat = "avares://GitUI.Avalonia/Resources/Icons/{0}";
     private const double IconSize = 16;
@@ -203,6 +215,7 @@ public partial class FormBrowse : Window
         // macOS: the menu is the global menu bar (D21); see ExportMacOSMenu.
         mainMenuStrip.IsVisible = !environment.IsMacOS;
         _hotkeys = new HotkeyDispatcher(this, environment);
+        _ = new ToolbarKeyboard(this, mainMenuStrip, [ToolStripMain, ToolStripFilters, ToolStripScripts]);
 
         foreach ((string name, string file) in _menuIcons)
         {
@@ -213,12 +226,24 @@ public partial class FormBrowse : Window
         }
 
         dashboardPlaceholder.Child = new TextBlock { Text = string.Format(PlaceholderFormat, "Dashboard"), Classes = { "placeholder" }, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(12) };
-        SetPlaceholder(repoObjectsTree, "Left panel");
-        SetPlaceholder(RevisionGrid, "Revision grid");
+        SetPlaceholder(repoObjectsTree, LeftPanelName);
+        SetPlaceholder(RevisionGrid, RevisionGridName);
+
+        // The focusable placeholders are named and typed until their ports (GE-012-D13; English, D76).
+        AutomationProperties.SetName(repoObjectsTree, LeftPanelName);
+        AutomationProperties.SetControlTypeOverride(repoObjectsTree, AutomationControlType.Tree);
+        AutomationProperties.SetName(RevisionGrid, RevisionGridName);
+        AutomationProperties.SetControlTypeOverride(RevisionGrid, AutomationControlType.DataGrid);
         SetPlaceholder(revisionDiff, "Diff");
         SetPlaceholder(fileTree, "File tree");
         SetPlaceholder(revisionGpgInfo1, "GPG");
         RevisionInfo = new Border { Child = PlaceholderText("Commit info") };
+
+        // A fixed side keeps the other side's minimum whenever the space changes: resize, maximise, restore, a moved
+        // outer splitter (WinForms SplitContainer, GE-012-D5).
+        MainSplitContainer.SizeChanged += (_, _) => ClampSplitters();
+        LeftSplitContainer.SizeChanged += (_, _) => ClampSplitters();
+        RevisionsSplitContainer.SizeChanged += (_, _) => ClampSplitters();
 
         PositionChanged += (_, _) => RememberNormalBounds();
         SizeChanged += (_, _) => RememberNormalBounds();
@@ -338,6 +363,7 @@ public partial class FormBrowse : Window
         if (!e.Handled && e.Key == Key.F10 && e.KeyModifiers == KeyModifiers.None && mainMenuStrip.IsVisible)
         {
             mainMenuStrip.Open();
+            mainMenuStrip.Items.OfType<MenuItem>().FirstOrDefault(item => item.IsVisible)?.Focus(NavigationMethod.Directional);
             e.Handled = true;
         }
     }
@@ -662,9 +688,30 @@ public partial class FormBrowse : Window
 
         foreach (Label label in new[] { toolStripLabel1, tslblRevisionFilter })
         {
-            if (label.Target is Control input && label.Content is string text)
+            if (label.Target is ComboBox input && label.Content is string text)
             {
-                AutomationProperties.SetName(input, PlainText(text).TrimEnd(':'));
+                string name = PlainText(text).TrimEnd(':');
+                AutomationProperties.SetName(input, name);
+
+                // Name what gets the focus: an editable combo box focuses its inner text box (GE-012-D7).
+                foreach (TextBox editor in input.GetVisualDescendants().OfType<TextBox>())
+                {
+                    Name(editor);
+                }
+
+                input.TemplateApplied += (_, e) =>
+                {
+                    if (e.NameScope.Find<TextBox>(EditableTextPart) is { } editor)
+                    {
+                        Name(editor);
+                    }
+                };
+
+                void Name(TextBox editor)
+                {
+                    AutomationProperties.SetName(editor, name);
+                    AutomationProperties.SetLabeledBy(editor, label);
+                }
             }
         }
     }
@@ -1027,6 +1074,11 @@ public partial class FormBrowse : Window
 
         UpdateCommitInfoPositionButton(viewModel);
 
+        if (!restore)
+        {
+            Dispatcher.UIThread.Post(ClampSplitters, DispatcherPriority.Loaded);
+        }
+
         static void Apply(IReadOnlyList<DefinitionBase> definitions, SplitterDefinition definition, SplitterState? stored, bool panel1Collapsed, bool panel2Collapsed)
         {
             (PanelLength first, PanelLength second) = SplitterLayout.Lengths(definition, stored ?? SplitterState.None);
@@ -1074,7 +1126,7 @@ public partial class FormBrowse : Window
         }
     }
 
-    // After the first layout, a fixed side stored for a larger window leaves the other side its minimum (sanity I3).
+    // After a layout, a fixed side larger than the space leaves the other side its minimum (sanity I3, GE-012-D5).
     private void ClampSplitters()
     {
         if (_viewModel is null)

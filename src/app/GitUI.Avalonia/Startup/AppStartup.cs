@@ -82,7 +82,7 @@ public sealed class AppStartup : IDisposable
         UserEnvironmentInformation? environmentInformation = null)
     {
         _environmentInformation = environmentInformation ?? new UserEnvironmentInformation(sha: string.Empty, isDirty: false);
-        _createMessageBoxes = createMessageBoxes ?? ((platform, texts) => new MessageBoxService(platform, texts));
+        _createMessageBoxes = createMessageBoxes ?? ((platform, texts) => new MessageBoxService(platform, texts, openWindows: OwnerCandidates));
         _application = application;
         _environment = environment;
         _desktopSettings = desktopSettings;
@@ -193,9 +193,7 @@ public sealed class AppStartup : IDisposable
         ResourceManager.TranslatedStrings.Reinitialize();
         _messageBoxes = _createMessageBoxes(_environment, new MessageBoxTexts(translation));
         ViewLocalizer localizer = ViewLocalizer.ForApp(_environment);
-
-        // The main window is always an owner candidate, whatever the lifetime lists (a view model passes itself as owner).
-        Dialogs = new DialogService(localizer, openWindows: () => MainWindow is { } main ? DialogOwner.OpenWindows().Append(main).Distinct() : DialogOwner.OpenWindows())
+        Dialogs = new DialogService(localizer, openWindows: OwnerCandidates)
             .Register<FormAboutViewModel>(() => new FormAbout(_environment))
             .Register<FormContributorsViewModel>(() => new FormContributors(_environment));
 
@@ -260,6 +258,13 @@ public sealed class AppStartup : IDisposable
             return null;
         }
     }
+
+    /// <summary>
+    ///  The owner candidates of every dialog and message box of the app: its open windows and always its main window,
+    ///  whatever the lifetime lists (a view model passes itself as owner; sanity R1).
+    /// </summary>
+    internal IEnumerable<Window> OwnerCandidates()
+        => MainWindow is { } main ? DialogOwner.OpenWindows().Append(main).Distinct() : DialogOwner.OpenWindows();
 
     /// <summary>Creates the view model of the About box with the app's services.</summary>
     public FormAboutViewModel CreateAboutViewModel()

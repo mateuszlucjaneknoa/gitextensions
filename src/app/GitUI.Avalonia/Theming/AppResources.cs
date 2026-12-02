@@ -165,6 +165,15 @@ public static class AppResources
     /// <summary>Resource key <c>GE.Tab.Border</c> (a brush): tab header and page border.</summary>
     public const string TabBorderKey = "GE.Tab.Border";
 
+    /// <summary>Resource key <c>GE.Menu.HighlightBackground</c> (a brush): menu item under the pointer or keyboard focus (§5.5).</summary>
+    public const string MenuHighlightBackgroundKey = "GE.Menu.HighlightBackground";
+
+    /// <summary>Resource key <c>GE.Menu.HighlightBorder</c> (a brush): frame of the highlighted menu item: the state cue, at least 3:1 in dark and high contrast.</summary>
+    public const string MenuHighlightBorderKey = "GE.Menu.HighlightBorder";
+
+    /// <summary>Resource key <c>GE.Focus.Stroke</c> (a brush): the dotted focus rectangle (--ge-focus-color: ControlText).</summary>
+    public const string FocusStrokeKey = "GE.Focus.Stroke";
+
     /// <summary>Resource key of the PanelBackground brush (dialog content panels).</summary>
     public const string PanelBackgroundKey = AppColorPrefix + nameof(AppColor.PanelBackground);
 
@@ -215,7 +224,9 @@ public static class AppResources
             ["ThemeControlHighlightHigh"] = Sys(KnownColor.ControlDarkDark),
 
             // Focus and default-button cues stay in the accent colour, at 3:1 when contrast is high (D45).
-            ["ThemeAccent"] = highContrast ? ContrastAdjuster.EnsureContrast(highlight, control, ContrastAdjuster.NonTextRatio) : highlight,
+            ["ThemeAccent"] = highContrast
+                ? ContrastAdjuster.EnsureContrast(ContrastAdjuster.EnsureContrast(highlight, window, ContrastAdjuster.NonTextRatio), control, ContrastAdjuster.NonTextRatio)
+                : highlight,
             ["Highlight"] = highlight,
             ["HighlightForeground"] = Text(KnownColor.HighlightText, highlight),
         };
@@ -268,6 +279,7 @@ public static class AppResources
         DrawingColor Cue(DrawingColor accent, DrawingColor background) => highContrast ? ContrastAdjuster.EnsureContrast(accent, background, ContrastAdjuster.NonTextRatio) : accent;
 
         void Brush(string key, DrawingColor color) => resources[key] = new SolidColorBrush(ToMedia(color));
+        DrawingColor CueOnBoth(DrawingColor accent) => ContrastAdjuster.EnsureContrast(ContrastAdjuster.EnsureContrast(accent, window, ContrastAdjuster.NonTextRatio), control, ContrastAdjuster.NonTextRatio);
 
         Brush(ButtonBackgroundKey, tokens.ButtonBackground);
         Brush(ButtonForegroundKey, Text(tokens.ButtonBackground));
@@ -307,6 +319,12 @@ public static class AppResources
         Brush(TabBackgroundHoverKey, tokens.TabBackgroundHover);
         Brush(TabBackgroundSelectedKey, tokens.TabBackgroundSelected);
         Brush(TabBorderKey, Border(tokens.TabBorder));
+
+        // The highlighted menu item's frame carries the state: 3:1 against the menus (Control) and the menu bar (Window)
+        // in high contrast (D45); the dark token already gives 3.97:1 on the drop-down (GE-012-D9).
+        Brush(MenuHighlightBackgroundKey, tokens.MenuHighlightBackground);
+        Brush(MenuHighlightBorderKey, highContrast ? CueOnBoth(tokens.MenuHighlightBorder) : tokens.MenuHighlightBorder);
+        Brush(FocusStrokeKey, Text(control));
 
         // Links always pass through the contrast check against their background, as WinForms ThemeFix did (R9).
         Brush(LinkForegroundKey, ContrastAdjuster.EnsureContrast(tokens.Link, control, highContrast ? ContrastAdjuster.NormalTextRatio : ContrastAdjuster.SecondaryTextRatio));

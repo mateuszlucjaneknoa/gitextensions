@@ -1,4 +1,5 @@
 ﻿using Avalonia;
+using Avalonia.Automation.Peers;
 using Avalonia.Controls;
 using Avalonia.Layout;
 
@@ -19,10 +20,23 @@ public sealed class ToolStrip : StackPanel
         Orientation = Orientation.Horizontal;
     }
 
+    /// <inheritdoc/>
+    protected override AutomationPeer OnCreateAutomationPeer() => new ToolStripAutomationPeer(this);
+
     /// <summary>Gets or sets the toolbar's name, as shown in the show/hide menus.</summary>
     public string? Text
     {
         get => GetValue(TextProperty);
         set => SetValue(TextProperty, value);
+    }
+
+    /// <summary>A toolbar for assistive technology, named by its <see cref="Text"/>, as WinForms exposes it (GE-012-D12).</summary>
+    private sealed class ToolStripAutomationPeer(ToolStrip owner) : ControlAutomationPeer(owner)
+    {
+        protected override AutomationControlType GetAutomationControlTypeCore() => AutomationControlType.ToolBar;
+
+        protected override string? GetNameCore() => ((ToolStrip)Owner).Text;
+
+        protected override bool IsControlElementCore() => true;
     }
 }

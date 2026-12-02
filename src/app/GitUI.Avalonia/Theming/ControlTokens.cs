@@ -36,7 +36,9 @@ internal sealed record ControlTokens(
     DrawingColor TabBackground,
     DrawingColor TabBackgroundHover,
     DrawingColor TabBackgroundSelected,
-    DrawingColor TabBorder)
+    DrawingColor TabBorder,
+    DrawingColor MenuHighlightBackground,
+    DrawingColor MenuHighlightBorder)
 {
     /// <summary>Gets the light values (light, light+).</summary>
     public static ControlTokens Light { get; } = new(
@@ -69,7 +71,9 @@ internal sealed record ControlTokens(
         TabBackground: Hex(0xf0f0f0),
         TabBackgroundHover: Hex(0xd8eaf9),
         TabBackgroundSelected: Hex(0xffffff),
-        TabBorder: Hex(0xd9d9d9));
+        TabBorder: Hex(0xd9d9d9),
+        MenuHighlightBackground: Hex(0x91c9f7),
+        MenuHighlightBorder: Hex(0x91c9f7));
 
     /// <summary>Gets the dark values (dark, dark+).</summary>
     public static ControlTokens Dark { get; } = new(
@@ -102,7 +106,9 @@ internal sealed record ControlTokens(
         TabBackground: Hex(0x202020),
         TabBackgroundHover: Hex(0x2e2e2e),
         TabBackgroundSelected: Hex(0x323232),
-        TabBorder: Hex(0x4a4a4a));
+        TabBorder: Hex(0x4a4a4a),
+        MenuHighlightBackground: Hex(0x1d3a46),
+        MenuHighlightBorder: Hex(0x2a80d2));
 
     private static DrawingColor Hex(int rgb) => DrawingColor.FromArgb((rgb >> 16) & 0xff, (rgb >> 8) & 0xff, rgb & 0xff);
 }

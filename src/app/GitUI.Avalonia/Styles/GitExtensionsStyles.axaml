@@ -239,4 +239,43 @@
     <Setter Property="Height" Value="4" />
     <Setter Property="Margin" Value="1,0" />
   </Style>
+
+  <!--
+    §6.1 Focus indicator: a 1 px dotted rectangle in ControlText (token ge-focus-color; adjusted with high contrast, D45),
+    drawn on pixel centres so it stays crisp. Text inputs show the accent border instead.
+  -->
+  <Style Selector="Button, ToggleButton, SplitButton, DropDownButton, HyperlinkButton, TabItem, Border">
+    <Setter Property="FocusAdorner">
+      <FocusAdornerTemplate>
+        <Rectangle Stroke="{DynamicResource GE.Focus.Stroke}" StrokeThickness="1" StrokeDashArray="1,1" StrokeDashOffset="0.5" Margin="1,1,2,2">
+          <Rectangle.RenderTransform>
+            <TranslateTransform X="0.5" Y="0.5" />
+          </Rectangle.RenderTransform>
+        </Rectangle>
+      </FocusAdornerTemplate>
+    </Setter>
+  </Style>
+
+  <!--
+    §5.5 Highlighted menu item (pointer or keyboard): the token ge-menu-item-hover tokens with a 1 px frame that carries the
+    state (dark: #2a80d2, 3.97:1 on the drop-down; GE-012-D9).
+  -->
+  <Style Selector="MenuItem">
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="1" />
+  </Style>
+  <Style Selector="MenuItem:selected">
+    <Setter Property="Background" Value="{DynamicResource GE.Menu.HighlightBackground}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource GE.Menu.HighlightBorder}" />
+  </Style>
+  <Style Selector="MenuItem:selected /template/ Border#root">
+    <Setter Property="Background" Value="{DynamicResource GE.Menu.HighlightBackground}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource GE.Menu.HighlightBorder}" />
+    <Setter Property="BorderThickness" Value="1" />
+  </Style>
+
+  <!-- The parts of composite controls are not separate elements for assistive technology (GE-012-D12). -->
+  <Style Selector="SplitButton /template/ Button, ComboBox /template/ :is(Button)">
+    <Setter Property="AutomationProperties.AccessibilityView" Value="Raw" />
+  </Style>
 </Styles>

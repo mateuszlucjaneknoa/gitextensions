@@ -334,4 +334,21 @@ public sealed class AppStartupTests
         opened.Should().BeOfType<FormAbout>().Which.Owner.Should().BeSameAs(window);
         opened!.Close();
     }
+
+    [AvaloniaTest]
+    public void A_message_box_of_the_main_view_model_should_be_owned_by_the_main_window()
+    {
+        // Sanity R1: message boxes use the same owner candidates as dialogs (the main window always).
+        Create().Run(Lifetime());
+        _startup!.MainWindow!.Show();
+        MessageBoxWindow? opened = null;
+        _startup.MessageBoxes!.Opened += (_, box) => opened = box;
+
+        _startup.MainViewModel!.NotPortedCommand.Execute("Commit...");
+        Pump();
+
+        opened.Should().NotBeNull();
+        opened!.Owner.Should().BeSameAs(_startup.MainWindow);
+        opened.Choose(MessageBoxResult.OK);
+    }
 }
