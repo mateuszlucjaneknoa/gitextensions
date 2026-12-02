@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    A test-only askpass program (GE-016): the app's real askpass path (AskPassEntryPoint) on the headless platform, with
+    scripted key presses, so a process test can run it the way ssh and git do. Not a test project.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsTestProject>false</IsTestProject>
+    <IsUnitTestProject>false</IsUnitTestProject>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- No assertions here: the tests that run this host assert. -->
+    <Using Remove="AwesomeAssertions" />
+    <PackageReference Include="Avalonia.Headless" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\..\src\app\GitUI.Avalonia\GitUI.Avalonia.csproj" />
+  </ItemGroup>
+
+  <!-- Portable mode, as every test host (P2): nothing may reach the user's settings. -->
+  <ItemGroup>
+    <None Include="$(RepoRoot)eng\GitExtensions.portable" Link="GitExtensions.portable" CopyToOutputDirectory="PreserveNewest" Visible="false" />
+  </ItemGroup>
+
+</Project>

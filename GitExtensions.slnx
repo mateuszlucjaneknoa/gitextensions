@@ -146,6 +146,7 @@
     <Project Path="tests/app/UnitTests/GitCommands.Tests/GitCommands.Tests.csproj" />
     <Project Path="tests/app/UnitTests/GitExtensions.Extensibility.Tests/GitExtensions.Extensibility.Tests.csproj" />
     <Project Path="tests/app/UnitTests/GitExtUtils.Tests/GitExtUtils.Tests.csproj" />
+    <Project Path="tests/app/UnitTests/GitUI.Avalonia.AskPassTestHost/GitUI.Avalonia.AskPassTestHost.csproj" />
     <Project Path="tests/app/UnitTests/GitUI.Avalonia.Tests/GitUI.Avalonia.Tests.csproj" />
     <Project Path="tests/app/UnitTests/GitUI.Core.Tests/GitUI.Core.Tests.csproj" />
     <Project Path="tests/app/UnitTests/GitUI.Tests/GitUI.Tests.csproj" />

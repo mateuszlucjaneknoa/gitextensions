@@ -15,6 +15,7 @@
       "tests/app/UnitTests/GitCommands.Tests/GitCommands.Tests.csproj",
       "tests/app/UnitTests/GitExtensions.Extensibility.Tests/GitExtensions.Extensibility.Tests.csproj",
       "tests/app/UnitTests/GitExtUtils.Tests/GitExtUtils.Tests.csproj",
+      "tests/app/UnitTests/GitUI.Avalonia.AskPassTestHost/GitUI.Avalonia.AskPassTestHost.csproj",
       "tests/app/UnitTests/GitUI.Avalonia.Tests/GitUI.Avalonia.Tests.csproj",
       "tests/app/UnitTests/GitUI.Core.Tests/GitUI.Core.Tests.csproj",
       "tests/app/UnitTests/ResourceManager.Tests/ResourceManager.Tests.csproj",

@@ -25,6 +25,7 @@
   <ItemGroup Label="Avalonia front end (all Avalonia packages pinned to one version)">
     <PackageVersion Include="Avalonia" Version="12.2.1" />
     <PackageVersion Include="Avalonia.Fonts.Inter" Version="12.2.1" />
+    <PackageVersion Include="Avalonia.Headless" Version="12.2.1" />
     <PackageVersion Include="Avalonia.Headless.NUnit" Version="12.2.1" />
     <PackageVersion Include="Avalonia.Skia" Version="12.2.1" />
     <PackageVersion Include="Avalonia.Themes.Simple" Version="12.2.1" />
