@@ -6,7 +6,7 @@ using GitUI.Avalonia.AskPass;
 namespace GitUI.Avalonia.AskPassTestHost;
 
 /// <summary>
-///  Runs <see cref="AskPassEntryPoint.TryRun"/> as the app does, on the headless platform. Once the prompt is open it
+///  Runs <see cref="AskPassEntryPoint"/>.TryRun as the app does, on the headless platform. Once the prompt is open it
 ///  reports <see cref="OpenedSignal"/> on standard error, types <see cref="TextVariable"/> and presses
 ///  <see cref="KeyVariable"/> (<c>Enter</c>, <c>Escape</c>, or <c>None</c> to leave the prompt open).
 /// </summary>

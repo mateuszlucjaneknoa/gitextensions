@@ -23,12 +23,22 @@ public static class AskPassEntryPoint
     /// <param name="args">The command-line arguments after the executable.</param>
     /// <param name="getEnvironmentVariable">Reads an environment variable.</param>
     /// <param name="usePlatform">Adds the windowing platform to the app builder (<c>UsePlatformDetect</c> in the app).</param>
-    /// <param name="afterOpened">Runs once the prompt is open (the test host types its keys); <see langword="null"/> in the app.</param>
     public static int? TryRun(
         IReadOnlyList<string> args,
         Func<string, string?> getEnvironmentVariable,
+        Func<AppBuilder, AppBuilder> usePlatform)
+        => TryRun(args, getEnvironmentVariable, usePlatform, afterOpened: null);
+
+    /// <summary>As <see cref="TryRun(IReadOnlyList{string}, Func{string, string?}, Func{AppBuilder, AppBuilder})"/>, for the test host.</summary>
+    /// <param name="args">The command-line arguments after the executable.</param>
+    /// <param name="getEnvironmentVariable">Reads an environment variable.</param>
+    /// <param name="usePlatform">Adds the windowing platform to the app builder.</param>
+    /// <param name="afterOpened">Runs once the prompt is open (the test host types its keys).</param>
+    internal static int? TryRun(
+        IReadOnlyList<string> args,
+        Func<string, string?> getEnvironmentVariable,
         Func<AppBuilder, AppBuilder> usePlatform,
-        Func<FormAskPass, Task>? afterOpened = null)
+        Func<FormAskPass, Task>? afterOpened)
     {
         ArgumentNullException.ThrowIfNull(usePlatform);
 
@@ -78,7 +88,7 @@ public static class AskPassEntryPoint
     private static AskPassResult Show(AskPassRequest request, Func<AppBuilder, AppBuilder> usePlatform, Func<FormAskPass, Task>? afterOpened)
     {
         DesktopEnvironment environment = DesktopEnvironment.Current;
-        usePlatform(AppBuilder.Configure(() => new AskPassApplication(environment))).SetupWithoutStarting();
+        usePlatform(AppBuilder.Configure(() => new AskPassApplication(environment, DesktopSettingsFactory.Create(environment)))).SetupWithoutStarting();
 
         FormAskPass window = new(new FormAskPassViewModel(request), environment, new MessageBoxTexts(translationName: null));
         using CancellationTokenSource closed = new();

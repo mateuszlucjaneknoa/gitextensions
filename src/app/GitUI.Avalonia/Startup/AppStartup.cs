@@ -321,8 +321,7 @@ public sealed class AppStartup : IDisposable
     }
 
     private bool HighContrast
-        => _desktopSettings.Current.HighContrast
-            || _application.PlatformSettings?.GetColorValues().ContrastPreference == ColorContrastPreference.High;
+        => HighContrastPreference.IsHigh(_desktopSettings.Current, _application.PlatformSettings);
 
     private bool SystemPrefersDark
         => _application.PlatformSettings?.GetColorValues().ThemeVariant == PlatformThemeVariant.Dark;

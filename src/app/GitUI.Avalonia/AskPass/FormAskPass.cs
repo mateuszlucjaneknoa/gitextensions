@@ -50,6 +50,7 @@ public sealed class FormAskPass : DialogWindow
         DataContext = viewModel;
         Title = FormAskPassViewModel.Title;
         AutomationProperties.SetName(this, FormAskPassViewModel.Title);
+        AutomationProperties.SetHelpText(this, viewModel.Prompt);
         ShowInTaskbar = true;
         SizeToContent = SizeToContent.WidthAndHeight;
         CanResize = false;
@@ -93,6 +94,13 @@ public sealed class FormAskPass : DialogWindow
                 Tag = result,
             };
             AutomationProperties.SetName(button, AccessKeyText.StripWinForms(caption));
+
+            // The focus lands on a button when there is no input: a screen reader must hear the question with it (D51).
+            if (!viewModel.HasInput)
+            {
+                AutomationProperties.SetHelpText(button, viewModel.Prompt);
+            }
+
             button.Click += OnButtonClick;
             _buttons.Add(button);
             if (result == Layout.Leading)

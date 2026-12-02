@@ -62,3 +62,12 @@ public sealed class StaticDesktopSettings : IDesktopSettings
     {
     }
 }
+
+/// <summary>Reads the high-contrast preference the same way for the app and the askpass prompt.</summary>
+internal static class HighContrastPreference
+{
+    /// <summary>Whether the desktop settings or the platform (macOS, Windows) ask for high contrast.</summary>
+    public static bool IsHigh(DesktopPreferences preferences, global::Avalonia.Platform.IPlatformSettings? platformSettings)
+        => preferences.HighContrast
+            || platformSettings?.GetColorValues().ContrastPreference == global::Avalonia.Platform.ColorContrastPreference.High;
+}

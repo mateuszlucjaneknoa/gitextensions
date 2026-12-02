@@ -1,4 +1,5 @@
 ﻿using Avalonia;
+using Avalonia.Automation.Peers;
 using Avalonia.Controls;
 using Avalonia.Controls.Platform;
 using Avalonia.Headless;
@@ -219,6 +220,20 @@ public sealed class FormAskPassTests
         FormAskPass declined = Open(HostKeyPrompt, null);
         Click(declined, declined.Buttons.Single(button => (MessageBoxResult)button.Tag! == MessageBoxResult.No));
         declined.Result.Should().Be(AskPassResult.Cancelled);
+    }
+
+    [AvaloniaTest]
+    [TestCase(HostKeyPrompt, null)]
+    [TestCase("Allow use of key?", AskPassRequest.ConfirmPromptMode)]
+    [TestCase("Confirm user presence for key ED25519-SK SHA256:abc", AskPassRequest.NoticePromptMode)]
+    public void The_focused_button_should_carry_the_question_to_a_screen_reader(string prompt, string? promptMode)
+    {
+        FormAskPass window = Open(prompt, promptMode);
+
+        Button focused = Focused(window).Should().BeOfType<Button>().Subject;
+        AutomationPeer peer = ControlAutomationPeer.CreatePeerForElement(focused);
+        peer.GetName().Should().NotBeNullOrEmpty();
+        peer.GetHelpText().Should().Be(prompt);
     }
 
     [AvaloniaTest]
