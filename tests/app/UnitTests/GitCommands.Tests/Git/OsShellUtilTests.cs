@@ -1,5 +1,6 @@
 ﻿using System.Text;
 using GitCommands;
+using GitCommands.Settings;
 using GitExtensions.Extensibility;
 using NSubstitute;
 
@@ -38,7 +39,7 @@ public class OsShellUtilTests
     [Test]
     public void Open_should_start_with_shell_execute()
     {
-        OsShellUtil.Open("test.txt");
+        OsShellUtil.Open(DesktopPlatform.Windows, "test.txt");
 
         _executable.Received(1).Start(
             Arg.Is<ArgumentString>(a => a.Length == 0),
@@ -75,7 +76,7 @@ public class OsShellUtilTests
                 return _process;
             });
 
-        OsShellUtil.Open("test.txt");
+        OsShellUtil.Open(DesktopPlatform.Windows, "test.txt");
 
         _executable.Received(2).Start(
             Arg.Any<ArgumentString>(),
@@ -91,7 +92,7 @@ public class OsShellUtilTests
     [Test]
     public void OpenAs_should_start_rundll32_with_correct_arguments()
     {
-        OsShellUtil.OpenAs("test.txt");
+        OsShellUtil.OpenAs(DesktopPlatform.Windows, "test.txt");
 
         _executable.Received(1).Start(
             Arg.Is<ArgumentString>(a => ((string)a) == "shell32.dll,OpenAs_RunDLL test.txt"),
@@ -107,7 +108,7 @@ public class OsShellUtilTests
     [Test]
     public void SelectPathInFileExplorer_should_pass_quoted_path_with_select()
     {
-        OsShellUtil.SelectPathInFileExplorer(@"C:\some\file.txt");
+        OsShellUtil.SelectPathInFileExplorer(DesktopPlatform.Windows, @"C:\some\file.txt");
 
         _executable.Received(1).Start(
             Arg.Is<ArgumentString>(a => ((string)a) == @"/select, ""C:\some\file.txt"""),
@@ -123,7 +124,7 @@ public class OsShellUtilTests
     [Test]
     public void OpenWithFileExplorer_should_quote_arguments_by_default()
     {
-        OsShellUtil.OpenWithFileExplorer(@"C:\some\folder");
+        OsShellUtil.OpenWithFileExplorer(DesktopPlatform.Windows, @"C:\some\folder");
 
         _executable.Received(1).Start(
             Arg.Is<ArgumentString>(a => ((string)a) == @"""C:\some\folder"""),
@@ -139,7 +140,7 @@ public class OsShellUtilTests
     [Test]
     public void OpenWithFileExplorer_should_not_quote_when_quote_is_false()
     {
-        OsShellUtil.OpenWithFileExplorer(@"/select, ""C:\some\file.txt""", quote: false);
+        OsShellUtil.OpenWithFileExplorer(DesktopPlatform.Windows, @"/select, ""C:\some\file.txt""", quote: false);
 
         _executable.Received(1).Start(
             Arg.Is<ArgumentString>(a => ((string)a) == @"/select, ""C:\some\file.txt"""),

@@ -109,6 +109,9 @@ public sealed class AppStartup : IDisposable
     /// <summary>Gets the web-address launcher of the app.</summary>
     public IUrlLauncher UrlLauncher { get; init; } = new UrlLauncher();
 
+    /// <summary>Gets the file manager (show in folder, open) of the app.</summary>
+    public IFileManager FileManager { get; init; } = new FileManager();
+
     /// <summary>Gets the clipboard of the app.</summary>
     public IClipboardService Clipboard { get; init; } = new ClipboardService();
 
