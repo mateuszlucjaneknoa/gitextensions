@@ -1,9 +1,7 @@
 ﻿using Avalonia.Controls;
-using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Threading;
 using GitExtensions.Extensibility.UI;
 using GitUI.Avalonia.Platform;
-using AvaloniaApplication = Avalonia.Application;
 
 namespace GitUI.Avalonia.Dialogs;
 
@@ -17,13 +15,19 @@ public sealed class MessageBoxService : IMessageBoxService
     private readonly DesktopEnvironment _environment;
     private readonly MessageBoxTexts _texts;
     private readonly Func<Window?> _findOwner;
+    private readonly Func<IEnumerable<Window>> _openWindows;
 
     /// <summary>Initializes a new instance of the <see cref="MessageBoxService"/> class.</summary>
-    public MessageBoxService(DesktopEnvironment environment, MessageBoxTexts texts, Func<Window?>? findOwner = null)
+    /// <param name="environment">The platform, for the button order.</param>
+    /// <param name="texts">The button captions.</param>
+    /// <param name="findOwner">Returns the owner when the caller gives none; <see langword="null"/> for the active window.</param>
+    /// <param name="openWindows">The owner candidates for a view model given as owner; <see langword="null"/> for the app's windows.</param>
+    public MessageBoxService(DesktopEnvironment environment, MessageBoxTexts texts, Func<Window?>? findOwner = null, Func<IEnumerable<Window>>? openWindows = null)
     {
         _environment = environment;
         _texts = texts;
-        _findOwner = findOwner ?? FindActiveWindow;
+        _findOwner = findOwner ?? DialogOwner.FindActiveWindow;
+        _openWindows = openWindows ?? DialogOwner.OpenWindows;
     }
 
     /// <summary>Raised on the UI thread when a box opens (tests close it through <see cref="MessageBoxWindow.Choose"/>).</summary>
@@ -42,16 +46,6 @@ public sealed class MessageBoxService : IMessageBoxService
         return Dispatcher.UIThread.InvokeAsync(() => ShowOnUIThreadAsync(owner, text, caption, buttons, icon, defaultResult, isDestructive));
     }
 
-    private static Window? FindActiveWindow()
-    {
-        if (AvaloniaApplication.Current?.ApplicationLifetime is not IClassicDesktopStyleApplicationLifetime desktop)
-        {
-            return null;
-        }
-
-        return desktop.Windows.FirstOrDefault(window => window.IsActive) ?? desktop.MainWindow;
-    }
-
     private async Task<MessageBoxResult> ShowOnUIThreadAsync(
         object? owner,
         string text,
@@ -63,7 +57,7 @@ public sealed class MessageBoxService : IMessageBoxService
     {
         DialogButtons layout = DialogButtonLayout.Create(buttons, defaultResult, isDestructive, _environment);
         MessageBoxWindow box = new(text, caption, icon, layout, ButtonText, _environment.ShowsAccessKeys);
-        Window? ownerWindow = owner as Window ?? (owner is Control control ? TopLevel.GetTopLevel(control) as Window : null) ?? _findOwner();
+        Window? ownerWindow = DialogOwner.Resolve(owner, _findOwner, _openWindows());
 
         if (ownerWindow is { IsVisible: true })
         {

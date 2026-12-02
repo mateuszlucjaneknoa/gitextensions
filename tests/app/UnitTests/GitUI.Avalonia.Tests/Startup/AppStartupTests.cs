@@ -10,10 +10,12 @@ using GitExtensions.Extensibility.Git;
 using GitExtensions.Extensibility.UI;
 using GitExtUtils.GitUI;
 using GitExtUtils.GitUI.Theming;
+using GitUI.Avalonia.CommandsDialogs;
 using GitUI.Avalonia.Dialogs;
 using GitUI.Avalonia.Platform;
 using GitUI.Avalonia.Startup;
 using GitUI.AvaloniaTests.Helpers;
+using GitUI.CommandsDialogs;
 using GitUI.Startup;
 using NSubstitute;
 
@@ -253,5 +255,100 @@ public sealed class AppStartupTests
         {
             NativeMenu.SetMenu(application, null);
         }
+    }
+
+    [AvaloniaTest]
+    public void On_macOS_the_app_menu_should_offer_About()
+    {
+        Application application = Application.Current!;
+        try
+        {
+            Create(new DesktopEnvironment(DesktopPlatform.MacOS)).Run(Lifetime());
+
+            NativeMenuItem about = NativeMenu.GetMenu(application)!.Items.OfType<NativeMenuItem>().First();
+            about.Header.Should().Be("About Git Extensions");
+            _startup!.MainWindow!.FindControl<Menu>("mainMenuStrip")!.IsVisible.Should().BeFalse();
+        }
+        finally
+        {
+            NativeMenu.SetMenu(application, null);
+        }
+    }
+
+    [AvaloniaTest]
+    public void Start_should_bind_the_main_window_to_its_view_model()
+    {
+        Create().Run(Lifetime());
+
+        _startup!.MainWindow!.DataContext.Should().BeOfType<FormBrowseViewModel>();
+        _startup.MainWindow.FindControl<Menu>("mainMenuStrip")!.IsVisible.Should().BeTrue();
+    }
+
+    [AvaloniaTest]
+    public void ShowAbout_should_open_the_translated_About_box_owned_by_the_main_window()
+    {
+        AppSettings.Translation = "German";
+        Create().Run(Lifetime());
+        _startup!.MainWindow!.Show();
+        Window? opened = null;
+        _startup.Dialogs!.Opened += (_, window) => opened = window;
+
+        _ = _startup.ShowAboutAsync();
+        Pump();
+
+        FormAbout about = opened.Should().BeOfType<FormAbout>().Subject;
+        about.Owner.Should().BeSameAs(_startup.MainWindow);
+        about.DataContext.Should().BeOfType<FormAboutViewModel>();
+        about.FindControl<TextBlock>("label2")!.Text.Should().NotBe("Git Extensions is open source. Get involved!");
+        about.Close();
+    }
+
+    [AvaloniaTest]
+    public void Start_Exit_in_the_app_should_close_the_main_window()
+    {
+        // GE-012-D4: the app's own wiring (AppStartup: ExitRequested → close), not a test handler.
+        Create().Run(Lifetime());
+        FormBrowse window = _startup!.MainWindow!;
+        window.Show();
+        bool closed = false;
+        window.Closed += (_, _) => closed = true;
+
+        window.FindMenuItem("exitToolStripMenuItem")!.Command!.Execute(null);
+        Pump();
+
+        closed.Should().BeTrue();
+    }
+
+    [AvaloniaTest]
+    public void Help_About_in_the_app_should_open_the_About_box_owned_by_the_main_window()
+    {
+        Create().Run(Lifetime());
+        FormBrowse window = _startup!.MainWindow!;
+        window.Show();
+        Window? opened = null;
+        _startup.Dialogs!.Opened += (_, dialog) => opened = dialog;
+
+        window.FindMenuItem("aboutToolStripMenuItem")!.Command!.Execute(null);
+        Pump();
+
+        opened.Should().BeOfType<FormAbout>().Which.Owner.Should().BeSameAs(window);
+        opened!.Close();
+    }
+
+    [AvaloniaTest]
+    public void A_message_box_of_the_main_view_model_should_be_owned_by_the_main_window()
+    {
+        // Sanity R1: message boxes use the same owner candidates as dialogs (the main window always).
+        Create().Run(Lifetime());
+        _startup!.MainWindow!.Show();
+        MessageBoxWindow? opened = null;
+        _startup.MessageBoxes!.Opened += (_, box) => opened = box;
+
+        _startup.MainViewModel!.NotPortedCommand.Execute("Commit...");
+        Pump();
+
+        opened.Should().NotBeNull();
+        opened!.Owner.Should().BeSameAs(_startup.MainWindow);
+        opened.Choose(MessageBoxResult.OK);
     }
 }

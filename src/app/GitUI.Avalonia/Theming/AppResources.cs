@@ -135,6 +135,45 @@ public static class AppResources
     /// <summary>Resource key <c>GE.Dialog.FooterDivider</c> (a brush).</summary>
     public const string DialogFooterDividerKey = "GE.Dialog.FooterDivider";
 
+    /// <summary>Resource key <c>GE.Link.Foreground</c> (a brush): link text, at least 4.5:1 on Control (§5.4, R9).</summary>
+    public const string LinkForegroundKey = "GE.Link.Foreground";
+
+    /// <summary>Resource key <c>GE.Menu.Separator</c> (a brush): menu separator line (§5.5).</summary>
+    public const string MenuSeparatorKey = "GE.Menu.Separator";
+
+    /// <summary>Resource key <c>GE.Toolbar.HoverBackground</c> (a brush): toolbar item under the pointer (§5.6).</summary>
+    public const string ToolbarHoverBackgroundKey = "GE.Toolbar.HoverBackground";
+
+    /// <summary>Resource key <c>GE.Toolbar.HoverBorder</c> (a brush): toolbar item under the pointer, border.</summary>
+    public const string ToolbarHoverBorderKey = "GE.Toolbar.HoverBorder";
+
+    /// <summary>Resource key <c>GE.Toolbar.PressedBackground</c> (a brush): toolbar item pressed, checked or with its drop-down open.</summary>
+    public const string ToolbarPressedBackgroundKey = "GE.Toolbar.PressedBackground";
+
+    /// <summary>Resource key <c>GE.Toolbar.PressedBorder</c> (a brush): toolbar item pressed, border.</summary>
+    public const string ToolbarPressedBorderKey = "GE.Toolbar.PressedBorder";
+
+    /// <summary>Resource key <c>GE.Tab.Background</c> (a brush): tab header (§5.8).</summary>
+    public const string TabBackgroundKey = "GE.Tab.Background";
+
+    /// <summary>Resource key <c>GE.Tab.BackgroundHover</c> (a brush): tab header under the pointer.</summary>
+    public const string TabBackgroundHoverKey = "GE.Tab.BackgroundHover";
+
+    /// <summary>Resource key <c>GE.Tab.BackgroundSelected</c> (a brush): selected tab header and page.</summary>
+    public const string TabBackgroundSelectedKey = "GE.Tab.BackgroundSelected";
+
+    /// <summary>Resource key <c>GE.Tab.Border</c> (a brush): tab header and page border.</summary>
+    public const string TabBorderKey = "GE.Tab.Border";
+
+    /// <summary>Resource key <c>GE.Menu.HighlightBackground</c> (a brush): menu item under the pointer or keyboard focus (§5.5).</summary>
+    public const string MenuHighlightBackgroundKey = "GE.Menu.HighlightBackground";
+
+    /// <summary>Resource key <c>GE.Menu.HighlightBorder</c> (a brush): frame of the highlighted menu item: the state cue, at least 3:1 in dark and high contrast.</summary>
+    public const string MenuHighlightBorderKey = "GE.Menu.HighlightBorder";
+
+    /// <summary>Resource key <c>GE.Focus.Stroke</c> (a brush): the dotted focus rectangle (--ge-focus-color: ControlText).</summary>
+    public const string FocusStrokeKey = "GE.Focus.Stroke";
+
     /// <summary>Resource key of the PanelBackground brush (dialog content panels).</summary>
     public const string PanelBackgroundKey = AppColorPrefix + nameof(AppColor.PanelBackground);
 
@@ -185,7 +224,9 @@ public static class AppResources
             ["ThemeControlHighlightHigh"] = Sys(KnownColor.ControlDarkDark),
 
             // Focus and default-button cues stay in the accent colour, at 3:1 when contrast is high (D45).
-            ["ThemeAccent"] = highContrast ? ContrastAdjuster.EnsureContrast(highlight, control, ContrastAdjuster.NonTextRatio) : highlight,
+            ["ThemeAccent"] = highContrast
+                ? ContrastAdjuster.EnsureContrast(ContrastAdjuster.EnsureContrast(highlight, window, ContrastAdjuster.NonTextRatio), control, ContrastAdjuster.NonTextRatio)
+                : highlight,
             ["Highlight"] = highlight,
             ["HighlightForeground"] = Text(KnownColor.HighlightText, highlight),
         };
@@ -238,6 +279,7 @@ public static class AppResources
         DrawingColor Cue(DrawingColor accent, DrawingColor background) => highContrast ? ContrastAdjuster.EnsureContrast(accent, background, ContrastAdjuster.NonTextRatio) : accent;
 
         void Brush(string key, DrawingColor color) => resources[key] = new SolidColorBrush(ToMedia(color));
+        DrawingColor CueOnBoth(DrawingColor accent) => ContrastAdjuster.EnsureContrast(ContrastAdjuster.EnsureContrast(accent, window, ContrastAdjuster.NonTextRatio), control, ContrastAdjuster.NonTextRatio);
 
         Brush(ButtonBackgroundKey, tokens.ButtonBackground);
         Brush(ButtonForegroundKey, Text(tokens.ButtonBackground));
@@ -267,6 +309,25 @@ public static class AppResources
         Brush(CheckGlyphDisabledKey, tokens.CheckGlyphDisabled);
         Brush(DialogFooterBackgroundKey, tokens.DialogFooterBackground);
         Brush(DialogFooterDividerKey, tokens.DialogFooterDivider);
+
+        Brush(MenuSeparatorKey, Border(tokens.MenuSeparator));
+        Brush(ToolbarHoverBackgroundKey, tokens.ToolbarHoverBackground);
+        Brush(ToolbarHoverBorderKey, Cue(tokens.ToolbarHoverBorder, tokens.ToolbarHoverBackground));
+        Brush(ToolbarPressedBackgroundKey, tokens.ToolbarPressedBackground);
+        Brush(ToolbarPressedBorderKey, Cue(tokens.ToolbarPressedBorder, tokens.ToolbarPressedBackground));
+        Brush(TabBackgroundKey, tokens.TabBackground);
+        Brush(TabBackgroundHoverKey, tokens.TabBackgroundHover);
+        Brush(TabBackgroundSelectedKey, tokens.TabBackgroundSelected);
+        Brush(TabBorderKey, Border(tokens.TabBorder));
+
+        // The highlighted menu item's frame carries the state: 3:1 against the menus (Control) and the menu bar (Window)
+        // in high contrast (D45); the dark token already gives 3.97:1 on the drop-down (GE-012-D9).
+        Brush(MenuHighlightBackgroundKey, tokens.MenuHighlightBackground);
+        Brush(MenuHighlightBorderKey, highContrast ? CueOnBoth(tokens.MenuHighlightBorder) : tokens.MenuHighlightBorder);
+        Brush(FocusStrokeKey, Text(control));
+
+        // Links always pass through the contrast check against their background, as WinForms ThemeFix did (R9).
+        Brush(LinkForegroundKey, ContrastAdjuster.EnsureContrast(tokens.Link, control, highContrast ? ContrastAdjuster.NormalTextRatio : ContrastAdjuster.SecondaryTextRatio));
 
         // The default and focused button: "1 px accent border + inner 1 px" (§5.1) = 2 px. A focused input: 1 px accent,
         // 2 px with high contrast so it differs from the ControlText borders around it.

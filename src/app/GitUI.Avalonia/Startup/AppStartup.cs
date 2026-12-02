@@ -1,19 +1,28 @@
-﻿using System.Diagnostics;
+﻿using System.ComponentModel.Design;
+using System.Diagnostics;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Platform;
 using Avalonia.Threading;
 using GitCommands;
 using GitCommands.Git;
+using GitCommands.UserRepositoryHistory;
 using GitExtensions.Extensibility.Git;
 using GitExtensions.Extensibility.UI;
+using GitExtUtils;
 using GitExtUtils.GitUI.Theming;
 using GitUI.Avalonia.CommandsDialogs;
+using GitUI.Avalonia.CommandsDialogs.AboutBoxDialog;
 using GitUI.Avalonia.Dialogs;
 using GitUI.Avalonia.Fonts;
 using GitUI.Avalonia.Platform;
+using GitUI.Avalonia.Services;
 using GitUI.Avalonia.Theming;
 using GitUI.Avalonia.Translation;
+using GitUI.CommandsDialogs;
+using GitUI.CommandsDialogs.AboutBoxDialog;
+using GitUI.CommandsDialogs.BrowseDialog;
+using GitUI.Services;
 using GitUI.Startup;
 using GitUI.Theming;
 using Microsoft.VisualStudio.Threading;
@@ -32,7 +41,11 @@ public sealed class AppStartup : IDisposable
     /// <summary>The application name shown by the platform (macOS app menu, D21).</summary>
     public const string ApplicationName = "Git Extensions";
 
-    private const string NotPortedFormat = "The command \"{0}\" is not available in the Avalonia version of Git Extensions yet.";
+    /// <summary>The app-menu item that opens the About box on macOS (§7.2). English: it has no translation key (D76).</summary>
+    public const string MacOSAboutHeader = "About " + ApplicationName;
+
+    /// <summary>The app-menu item that opens Settings on macOS (§7.2). English: it has no translation key (D76).</summary>
+    public const string MacOSSettingsHeader = "Settings…";
 
     private static SynchronizationContext? _taskContextSynchronizationContext;
 
@@ -43,6 +56,7 @@ public sealed class AppStartup : IDisposable
     private readonly CommandLine _commandLine;
     private readonly string _appDirectory;
     private readonly Func<DesktopEnvironment, MessageBoxTexts, IMessageBoxService> _createMessageBoxes;
+    private readonly UserEnvironmentInformation _environmentInformation;
     private ThemeLoadResult? _theme;
     private IMessageBoxService? _messageBoxes;
     private int _reportingUnhandledException;
@@ -56,6 +70,7 @@ public sealed class AppStartup : IDisposable
     /// <param name="commandLine">The command-line parser.</param>
     /// <param name="appDirectory">The folder of the app, where the <c>Themes</c> folder is.</param>
     /// <param name="createMessageBoxes">Creates the message boxes; <see langword="null"/> for <see cref="MessageBoxService"/>.</param>
+    /// <param name="environmentInformation">The environment information of the build; <see langword="null"/> for an unknown build.</param>
     public AppStartup(
         AvaloniaApplication application,
         DesktopEnvironment environment,
@@ -63,9 +78,11 @@ public sealed class AppStartup : IDisposable
         Func<IGitVersion> getGitVersion,
         CommandLine commandLine,
         string appDirectory,
-        Func<DesktopEnvironment, MessageBoxTexts, IMessageBoxService>? createMessageBoxes = null)
+        Func<DesktopEnvironment, MessageBoxTexts, IMessageBoxService>? createMessageBoxes = null,
+        UserEnvironmentInformation? environmentInformation = null)
     {
-        _createMessageBoxes = createMessageBoxes ?? ((platform, texts) => new MessageBoxService(platform, texts));
+        _environmentInformation = environmentInformation ?? new UserEnvironmentInformation(sha: string.Empty, isDirty: false);
+        _createMessageBoxes = createMessageBoxes ?? ((platform, texts) => new MessageBoxService(platform, texts, openWindows: OwnerCandidates));
         _application = application;
         _environment = environment;
         _desktopSettings = desktopSettings;
@@ -76,6 +93,24 @@ public sealed class AppStartup : IDisposable
 
     /// <summary>Gets the message boxes of the app (available after <see cref="Start"/>), if they are the Avalonia ones.</summary>
     public MessageBoxService? MessageBoxes => _messageBoxes as MessageBoxService;
+
+    /// <summary>Gets the main window's view model (available after <see cref="Start"/>).</summary>
+    public FormBrowseViewModel? MainViewModel { get; private set; }
+
+    /// <summary>Gets or sets the frame settings; <see langword="null"/> for the app's settings (<see cref="AppBrowseSettings"/>).</summary>
+    public IBrowseSettings? BrowseSettings { get; init; }
+
+    /// <summary>Gets or sets the stored window positions; <see langword="null"/> for <c>WindowPositions.xml</c> in the app's local data folder.</summary>
+    public WindowPositionStore? WindowPositions { get; init; }
+
+    /// <summary>Gets the dialogs of the app (available after <see cref="Start"/>).</summary>
+    public DialogService? Dialogs { get; private set; }
+
+    /// <summary>Gets the web-address launcher of the app.</summary>
+    public IUrlLauncher UrlLauncher { get; init; } = new UrlLauncher();
+
+    /// <summary>Gets the clipboard of the app.</summary>
+    public IClipboardService Clipboard { get; init; } = new ClipboardService();
 
     /// <summary>Gets the parsed command line (available after <see cref="Start"/>).</summary>
     public StartupCommand? Command { get; private set; }
@@ -133,9 +168,13 @@ public sealed class AppStartup : IDisposable
         _application.Name = ApplicationName;
         if (_environment.IsMacOS)
         {
-            // Our own (empty for now) app menu replaces Avalonia's default one with "About Avalonia"; macOS adds
-            // Hide, Hide Others, Show All and Quit ⌘Q. GE-007 adds About and GE-012 Settings (D21, D47).
-            NativeMenu.SetMenu(_application, new NativeMenu());
+            // Our own app menu replaces Avalonia's default one with "About Avalonia"; macOS adds Hide, Hide Others,
+            // Show All and Quit ⌘Q (D21, D47). GE-012 adds Settings.
+            NativeMenuItem about = new(MacOSAboutHeader);
+            about.Click += (_, _) => ShowAboutAsync().FileAndForget();
+            NativeMenuItem settings = new(MacOSSettingsHeader) { Gesture = Hotkey.FormBrowseHotkeys.Get(FormBrowseCommand.OpenSettings).Resolve(_environment) };
+            settings.Click += (_, _) => MainViewModel?.NotPortedCommand.Execute(MacOSSettingsHeader);
+            NativeMenu.SetMenu(_application, new NativeMenu { Items = { about, new NativeMenuItemSeparator(), settings } });
         }
 
         if (!_subscribed)
@@ -153,6 +192,10 @@ public sealed class AppStartup : IDisposable
         string? translation = AppSettings.CurrentTranslation;
         ResourceManager.TranslatedStrings.Reinitialize();
         _messageBoxes = _createMessageBoxes(_environment, new MessageBoxTexts(translation));
+        ViewLocalizer localizer = ViewLocalizer.ForApp(_environment);
+        Dialogs = new DialogService(localizer, openWindows: OwnerCandidates)
+            .Register<FormAboutViewModel>(() => new FormAbout(_environment))
+            .Register<FormContributorsViewModel>(() => new FormContributors(_environment));
 
         ApplyTheme();
         ApplyDesktop();
@@ -164,11 +207,77 @@ public sealed class AppStartup : IDisposable
             return null;
         }
 
-        FormBrowse window = new();
-        ViewLocalizer.ForApp(_environment).Translate(window, viewModel: null);
+        FormBrowse window = new(_environment);
+        FormBrowseViewModel viewModel = new(Dialogs, CreateAboutViewModel, _messageBoxes, BrowseSettings ?? new AppBrowseSettings(), OpenRepository(Command.WorkingDirectory));
+        FormBrowse.Localize(window, viewModel, localizer);
+        window.DataContext = viewModel;
+        window.RestorePosition(WindowPositions ?? new WindowPositionStore(Path.Join(AppSettings.LocalApplicationDataPath.Value!, WindowPositionStore.FileName)));
+        viewModel.ExitRequested += (_, _) => window.Close();
+        MainViewModel = viewModel;
 
         MainWindow = window;
         return window;
+    }
+
+    /// <summary>
+    ///  Returns the repository to open at <paramref name="workingDirectory"/> with its window title (WinForms
+    ///  <c>AppTitleGenerator</c>), or <see langword="null"/> for the Dashboard.
+    /// </summary>
+    internal static BrowseRepository? OpenRepository(string? workingDirectory)
+    {
+        if (string.IsNullOrWhiteSpace(workingDirectory))
+        {
+            return null;
+        }
+
+        try
+        {
+            if (!GitModule.IsValidGitWorkingDir(workingDirectory))
+            {
+                return null;
+            }
+
+            GitDirectoryResolver directoryResolver = new();
+            using ServiceContainer services = new();
+            services.AddService<IGitDirectoryResolver>(directoryResolver);
+            GitCommands.ServiceContainerRegistry.RegisterServices(services);
+            GitModule module = new(services.GetRequiredService<IGitExecutorProvider>(), workingDirectory);
+            if (!module.IsValidGitWorkingDir())
+            {
+                return null;
+            }
+
+            string title = new AppTitleGenerator(new RepositoryDescriptionProvider(directoryResolver))
+                .Generate(module.WorkingDir, isValidWorkingDir: true, module.GetSelectedBranch());
+            return new BrowseRepository(module.WorkingDir, title);
+        }
+        catch (Exception exception)
+        {
+            // As WinForms: a folder git cannot read opens the Dashboard.
+            Trace.WriteLine(exception);
+            return null;
+        }
+    }
+
+    /// <summary>
+    ///  The owner candidates of every dialog and message box of the app: its open windows and always its main window,
+    ///  whatever the lifetime lists (a view model passes itself as owner; sanity R1).
+    /// </summary>
+    internal IEnumerable<Window> OwnerCandidates()
+        => MainWindow is { } main ? DialogOwner.OpenWindows().Append(main).Distinct() : DialogOwner.OpenWindows();
+
+    /// <summary>Creates the view model of the About box with the app's services.</summary>
+    public FormAboutViewModel CreateAboutViewModel()
+    {
+        IDialogService dialogs = Dialogs ?? throw new InvalidOperationException("Start first.");
+        return new FormAboutViewModel(_environmentInformation, ContributorList.FromResources, UrlLauncher, Clipboard, dialogs);
+    }
+
+    /// <summary>Opens the About box, owned by the main window (the macOS app menu, D21).</summary>
+    public Task ShowAboutAsync()
+    {
+        IDialogService dialogs = Dialogs ?? throw new InvalidOperationException("Start first.");
+        return dialogs.ShowDialogAsync(CreateAboutViewModel(), MainWindow);
     }
 
     /// <summary>The checks that need a window to own their message boxes: theme errors and an unsupported git.</summary>
@@ -192,7 +301,7 @@ public sealed class AppStartup : IDisposable
     public Task ReportNotPortedAsync()
     {
         IMessageBoxService messageBoxes = _messageBoxes ?? throw new InvalidOperationException("Start first.");
-        return messageBoxes.ShowAsync(owner: null, string.Format(NotPortedFormat, Command?.Command), ApplicationName, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+        return messageBoxes.ShowAsync(owner: null, NotPorted.Message(Command?.Command), ApplicationName, MessageBoxButtons.OK, MessageBoxIcon.Warning);
     }
 
     /// <inheritdoc/>

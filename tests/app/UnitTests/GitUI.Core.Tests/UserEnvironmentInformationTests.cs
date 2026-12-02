@@ -2,8 +2,16 @@
 using GitUI;
 
 namespace GitUITests;
+
+[TestFixture]
 public sealed class UserEnvironmentInformationTests
 {
+    private const string Sha = "0123456789abcdef0123456789abcdef01234567";
+    private const int ItemCount = 7;
+
+    // Newer than any recommended version, so the line carries no advice.
+    private const string RecentGit = "99.0.0";
+
     [Test]
     public void GitVersion_is_good()
     {
@@ -65,5 +73,53 @@ public sealed class UserEnvironmentInformationTests
     {
         UserEnvironmentInformation.GetDotnetDesktopRuntimeVersions($"Microsoft.WindowsDesktop.App {version} whatever")
             .Select(v => v.ToString()).Should().BeEquivalentTo([expected]);
+    }
+
+    [Test]
+    public void GetInformation_should_report_the_build_it_was_created_with()
+    {
+        UserEnvironmentInformation information = new(Sha, isDirty: true, () => RecentGit);
+
+        string text = information.GetInformation(renderScaling: 1);
+
+        text.Should().Contain($"- Build {Sha} (Dirty){Environment.NewLine}");
+        text.Should().Contain($"- Git {RecentGit}{Environment.NewLine}");
+        text.Should().StartWith("- Git Extensions ");
+    }
+
+    [Test]
+    public void GetInformation_should_report_a_clean_build_without_marker()
+    {
+        UserEnvironmentInformation information = new(Sha, isDirty: false, () => RecentGit);
+
+        information.GetInformation(renderScaling: 1).Should().Contain($"- Build {Sha}{Environment.NewLine}");
+    }
+
+    [TestCase(1.0, "- DPI 96dpi (no scaling)")]
+    [TestCase(1.5, "- DPI 144dpi (150% scaling)")]
+    [TestCase(2.0, "- DPI 192dpi (200% scaling)")]
+    public void GetInformation_should_report_the_scaling_of_the_window(double renderScaling, string expectedLine)
+    {
+        UserEnvironmentInformation information = new(Sha, isDirty: false, () => RecentGit);
+
+        information.GetInformation(renderScaling).Should().Contain(expectedLine + Environment.NewLine);
+    }
+
+    [Test]
+    public void GetInformation_should_report_an_unknown_git_with_the_versions_needed()
+    {
+        UserEnvironmentInformation information = new(Sha, isDirty: false, () => null);
+
+        information.GetInformation(renderScaling: 1).Should().Contain("- Git - (minimum: ");
+    }
+
+    [Test]
+    public void GetInformation_should_have_one_line_per_item()
+    {
+        UserEnvironmentInformation information = new(Sha, isDirty: false, () => RecentGit);
+
+        string[] lines = information.GetInformation(renderScaling: 1).Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries);
+
+        lines.Should().HaveCount(ItemCount).And.OnlyContain(line => line.StartsWith("- "));
     }
 }

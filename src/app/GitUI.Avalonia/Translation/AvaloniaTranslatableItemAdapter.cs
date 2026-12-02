@@ -4,6 +4,7 @@ using Avalonia.Controls.Primitives;
 using Avalonia.LogicalTree;
 using GitExtensions.Extensibility.Translations;
 using GitExtensions.Extensibility.Translations.Xliff;
+using GitUI.Avalonia.Controls;
 
 namespace GitUI.Avalonia.Translation;
 
@@ -85,8 +86,12 @@ public sealed class AvaloniaTranslatableItemAdapter : ITranslatableItemAdapter
 
         // A view or panel host (UserControl) has no text of its own; an image-only button only has its tooltip.
         ContentControl { Content: string } => _textAndToolTip,
+
+        // An image-and-text button (design §5.1): its text is the panel's text block, as WinForms ToolStripItem.Text.
+        ContentControl { Content: Panel panel } when LabelOf(panel) is not null => _textAndToolTip,
         ContentControl => _toolTipOnly,
         TextBlock => _textAndToolTip,
+        ToolStrip => _textOnly,
         _ => [],
     };
 
@@ -109,7 +114,9 @@ public sealed class AvaloniaTranslatableItemAdapter : ITranslatableItemAdapter
             HeaderedSelectingItemsControl selecting => ToWinForms(selecting.Header),
             HeaderedItemsControl headeredItems => ToWinForms(headeredItems.Header),
             HeaderedContentControl headered => ToWinForms(headered.Header),
+            ContentControl { Content: Panel panel } => LabelOf(panel) is { } label ? LabelText(label) : null,
             ContentControl content => ToWinForms(content.Content),
+            ToolStrip toolStrip => toolStrip.Text,
             TextBlock textBlock => textBlock.Text,
             _ => null,
         };
@@ -153,9 +160,23 @@ public sealed class AvaloniaTranslatableItemAdapter : ITranslatableItemAdapter
             case ContentControl { Content: string } content:
                 content.Content = AccessKeyText.ForDisplay(value, _showAccessKeys);
                 break;
+            case ContentControl { Content: Panel panel } when LabelOf(panel) is AccessText accessText:
+                accessText.Text = AccessKeyText.ForDisplay(value, _showAccessKeys);
+                break;
+            case ContentControl { Content: Panel panel } when LabelOf(panel) is { } label:
+                label.Text = AccessKeyText.StripWinForms(value);
+                break;
+            case ToolStrip toolStrip:
+                toolStrip.Text = AccessKeyText.StripWinForms(value);
+                break;
             case TextBlock textBlock:
                 textBlock.Text = AccessKeyText.StripWinForms(value);
                 break;
         }
     }
+
+    // The text block of an image-and-text content panel, if it has one.
+    private static TextBlock? LabelOf(Panel panel) => panel.Children.OfType<TextBlock>().FirstOrDefault();
+
+    private static string? LabelText(TextBlock label) => label is AccessText ? AccessKeyText.ToWinForms(label.Text ?? string.Empty) : label.Text;
 }

@@ -1,4 +1,4 @@
-<Styles xmlns="https://github.com/avaloniaui"
+﻿<Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
   <!--
     Base styles on top of the Simple theme. Colours, fonts and the scroll-bar behaviour are application resources
@@ -116,5 +116,166 @@
   </Style>
   <Style Selector="CheckBox:checked:disabled /template/ Path#checkMark, CheckBox:indeterminate:disabled /template/ Rectangle#indeterminateMark">
     <Setter Property="Fill" Value="{DynamicResource GE.Check.GlyphDisabled}" />
+  </Style>
+  <!--
+    §5.4 Link (WinForms LinkLabel): a focusable HyperlinkButton without padding or hover background, the link colour
+    (contrast-checked, R9), always underlined, hand cursor; the theme's focus adorner (a dotted rectangle) after keyboard use.
+  -->
+  <Style Selector="HyperlinkButton">
+    <Setter Property="Foreground" Value="{DynamicResource GE.Link.Foreground}" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="TextBlock.TextDecorations" Value="Underline" />
+  </Style>
+  <Style Selector="HyperlinkButton:pointerover, HyperlinkButton:pressed">
+    <Setter Property="Foreground" Value="{DynamicResource GE.Link.Foreground}" />
+  </Style>
+  <!--
+    §5.8 Tabs: header in the UI font size and ControlText (never GrayText, contrast ≥ 4.5:1), min height 21. Unselected
+    headers are raised rectangles on GE.Tab.Background with a 1 px frame (top, left, right). The selected header is on
+    the page colour, 1 px taller and drawn over the page's top border, so it is joined to the page (GE-007-UX1, UX3).
+    The values are set on the TabItem: its template binds them to the content presenter (TemplateBinding outranks a
+    style on the template part).
+  -->
+  <Style Selector="TabItem">
+    <Setter Property="FontSize" Value="{DynamicResource FontSizeNormal}" />
+    <Setter Property="Foreground" Value="{DynamicResource GE.Sys.ControlText}" />
+    <Setter Property="Background" Value="{DynamicResource GE.Tab.Background}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource GE.Tab.Border}" />
+    <Setter Property="BorderThickness" Value="1,1,1,0" />
+    <Setter Property="MinHeight" Value="21" />
+    <Setter Property="Padding" Value="6,2" />
+    <Setter Property="Margin" Value="0,2,-1,0" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+  </Style>
+  <Style Selector="TabItem:pointerover">
+    <Setter Property="Background" Value="{DynamicResource GE.Tab.BackgroundHover}" />
+  </Style>
+  <Style Selector="TabItem:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource GE.Tab.BackgroundHover}" />
+  </Style>
+  <Style Selector="TabItem:selected">
+    <Setter Property="Background" Value="{DynamicResource GE.Tab.BackgroundSelected}" />
+    <Setter Property="Foreground" Value="{DynamicResource GE.Sys.ControlText}" />
+    <Setter Property="Margin" Value="0,0,-1,-1" />
+    <Setter Property="ZIndex" Value="1" />
+  </Style>
+  <Style Selector="TabItem:selected /template/ ContentPresenter#PART_ContentPresenter, TabItem:selected:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource GE.Tab.BackgroundSelected}" />
+  </Style>
+  <Style Selector="TabControl /template/ ItemsPresenter#PART_ItemsPresenter">
+    <Setter Property="ZIndex" Value="1" />
+  </Style>
+  <Style Selector="TabControl /template/ ContentPresenter#PART_SelectedContentHost">
+    <Setter Property="Background" Value="{DynamicResource GE.Tab.BackgroundSelected}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource GE.Tab.Border}" />
+    <Setter Property="BorderThickness" Value="1" />
+  </Style>
+
+  <!-- §5.5 Menu separators: a 6 px row with a 1 px line, after the icon column (GE-012-UX5). -->
+  <Style Selector="MenuItem Separator, ContextMenu Separator, MenuFlyoutPresenter Separator">
+    <Setter Property="Height" Value="1" />
+    <Setter Property="Margin" Value="28,2,2,3" />
+    <Setter Property="Background" Value="{DynamicResource GE.Menu.Separator}" />
+  </Style>
+
+  <!--
+    §5.6 Toolbar items (class "tool"): no border or background at rest, the toolbar tokens when hovered, pressed, checked
+    or with the drop-down open; split and drop-down arrows ≈ 13 px. Content styles reach only the item's own content
+    ("> "), never the items of its drop-down (GE-012-UX1).
+  -->
+  <Style Selector=":is(TemplatedControl).tool">
+    <Setter Property="IsTabStop" Value="False" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="Padding" Value="2" />
+    <Setter Property="MinWidth" Value="23" />
+    <Setter Property="MinHeight" Value="22" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+  <Style Selector=":is(TemplatedControl).tool > Image, :is(TemplatedControl).tool > StackPanel > Image">
+    <Setter Property="Width" Value="16" />
+    <Setter Property="Height" Value="16" />
+  </Style>
+  <Style Selector=":is(TemplatedControl).tool > StackPanel">
+    <Setter Property="Orientation" Value="Horizontal" />
+    <Setter Property="Spacing" Value="3" />
+  </Style>
+  <Style Selector="Button.tool /template/ ContentPresenter#PART_ContentPresenter, ToggleButton.tool /template/ ContentPresenter#PART_ContentPresenter, SplitButton.tool /template/ Button /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="1" />
+  </Style>
+  <Style Selector="SplitButton.tool /template/ Button">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="Foreground" Value="{DynamicResource GE.Sys.ControlText}" />
+  </Style>
+  <Style Selector="SplitButton.tool /template/ Border#SeparatorBorder">
+    <Setter Property="Background" Value="Transparent" />
+  </Style>
+  <Style Selector="Button.tool:pointerover /template/ ContentPresenter#PART_ContentPresenter, ToggleButton.tool:pointerover /template/ ContentPresenter#PART_ContentPresenter, SplitButton.tool /template/ Button:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource GE.Toolbar.HoverBackground}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource GE.Toolbar.HoverBorder}" />
+  </Style>
+  <Style Selector="Button.tool:pressed /template/ ContentPresenter#PART_ContentPresenter, ToggleButton.tool:pressed /template/ ContentPresenter#PART_ContentPresenter, ToggleButton.tool:checked /template/ ContentPresenter#PART_ContentPresenter, DropDownButton.tool:flyout-open /template/ ContentPresenter#PART_ContentPresenter, SplitButton.tool /template/ Button:pressed /template/ ContentPresenter#PART_ContentPresenter, SplitButton.tool:flyout-open /template/ Button /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource GE.Toolbar.PressedBackground}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource GE.Toolbar.PressedBorder}" />
+  </Style>
+  <Style Selector="SplitButton.tool:flyout-open /template/ Button, SplitButton.tool /template/ Button:pressed">
+    <Setter Property="Background" Value="{DynamicResource GE.Toolbar.PressedBackground}" />
+    <Setter Property="Foreground" Value="{DynamicResource GE.Sys.ControlText}" />
+  </Style>
+  <Style Selector="SplitButton.tool /template/ Button#PART_SecondaryButton">
+    <Setter Property="MinWidth" Value="0" />
+    <Setter Property="Width" Value="13" />
+    <Setter Property="Padding" Value="0" />
+  </Style>
+  <Style Selector="SplitButton.tool /template/ PathIcon, DropDownButton.tool /template/ PathIcon#DropDownGlyph">
+    <Setter Property="Width" Value="7" />
+    <Setter Property="Height" Value="4" />
+    <Setter Property="Margin" Value="1,0" />
+  </Style>
+
+  <!--
+    §6.1 Focus indicator: a 1 px dotted rectangle in ControlText (token ge-focus-color; adjusted with high contrast, D45),
+    drawn on pixel centres so it stays crisp. Text inputs show the accent border instead.
+  -->
+  <Style Selector="Button, ToggleButton, SplitButton, DropDownButton, HyperlinkButton, TabItem, Border.focusable">
+    <Setter Property="FocusAdorner">
+      <FocusAdornerTemplate>
+        <Rectangle Stroke="{DynamicResource GE.Focus.Stroke}" StrokeThickness="1" StrokeDashArray="1,1" StrokeDashOffset="0.5" Margin="1,1,2,2">
+          <Rectangle.RenderTransform>
+            <TranslateTransform X="0.5" Y="0.5" />
+          </Rectangle.RenderTransform>
+        </Rectangle>
+      </FocusAdornerTemplate>
+    </Setter>
+  </Style>
+
+  <!--
+    §5.5 Highlighted menu item (pointer or keyboard): the token ge-menu-item-hover tokens with a 1 px frame that carries the
+    state (dark: #2a80d2, 3.97:1 on the drop-down; GE-012-D9).
+  -->
+  <Style Selector="MenuItem">
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="1" />
+  </Style>
+  <Style Selector="MenuItem:selected">
+    <Setter Property="Background" Value="{DynamicResource GE.Menu.HighlightBackground}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource GE.Menu.HighlightBorder}" />
+  </Style>
+  <Style Selector="MenuItem:selected /template/ Border#root">
+    <Setter Property="Background" Value="{DynamicResource GE.Menu.HighlightBackground}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource GE.Menu.HighlightBorder}" />
+    <Setter Property="BorderThickness" Value="1" />
+  </Style>
+
+  <!-- The parts of composite controls are not separate elements for assistive technology (GE-012-D12). -->
+  <Style Selector="SplitButton /template/ Button, ComboBox /template/ :is(Button)">
+    <Setter Property="AutomationProperties.AccessibilityView" Value="Raw" />
   </Style>
 </Styles>

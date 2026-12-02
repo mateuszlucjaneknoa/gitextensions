@@ -1,0 +1,81 @@
+# WinForms reference dump: FormBrowse toolbars
+# Reference commit: ae47bb2a6 (read with git show; the working tree is never read)
+# Generator: .scrum/tools/winforms-dump/dump-formbrowse.cs (not committed, G34), SHA-256 497d12a3277eb9edf8e48b73fdfb5bfcd852610d91152d66be4704351a07b2f7
+# Command: dotnet run .scrum/tools/winforms-dump/dump-formbrowse.cs -- <repository> <output folder>
+# Sources:
+#   src/app/GitUI/CommandsDialogs/FormBrowse.Designer.cs: Standard (ToolStripMain) and Scripts (ToolStripScripts)
+#   src/app/GitUI/CommandsDialogs/FormBrowse.InitMenusAndToolbars.cs: derived by hand into the generator: the six fetch/pull shortcut buttons before Pull
+#   src/app/GitUI/UserControls/FilterToolBar.Designer.cs: Filters (FilterToolBar)
+# Format: toolbar<TAB>name<TAB>text, then per item: indent WinForms type<TAB>name<TAB>text<TAB>tooltip (without the run-time shortcut suffix); drop-down items as in the menu dump.
+# Do not edit by hand; regenerate. Lines starting with # are comments.
+toolbar	ToolStripMain	Standard		FormBrowse
+  ToolStripButton	RefreshButton		Refresh
+  separator
+  ToolStripButton	toggleLeftPanel		Toggle left panel
+  ToolStripButton	toggleSplitViewLayout		Toggle split view layout
+  ToolStripSplitButton	menuCommitInfoPosition		Commit info position
+    item	commitInfoBelowMenuItem	Commit info &below graph		FormBrowse
+    item	commitInfoLeftwardMenuItem	Commit info &left of graph		FormBrowse
+    item	commitInfoRightwardMenuItem	Commit info &right of graph		FormBrowse
+  separator
+  ToolStripSplitButton	toolStripButtonLevelUp		Submodules
+  ToolStripSplitButton	toolStripWorktrees		Worktrees
+  WorkingDirectoryToolStripSplitButton	_NO_TRANSLATE_WorkingDir	WorkingDir	WorkingDir
+  ToolStripSplitButton	branchSelect	Branch	Change current branch
+  separator
+  ToolStripButton	pull_shortcut_fetchToolStripMenuItem	Fetch	Fetch
+  ToolStripButton	pull_shortcut_fetchAllToolStripMenuItem	Fetch all	Fetch all
+  ToolStripButton	pull_shortcut_fetchPruneAllToolStripMenuItem	Fetch and prune all	Fetch and prune all
+  ToolStripButton	pull_shortcut_mergeToolStripMenuItem	Pull - merge	Pull - merge
+  ToolStripButton	pull_shortcut_rebaseToolStripMenuItem1	Pull - rebase	Pull - rebase
+  ToolStripButton	pull_shortcut_pullToolStripMenuItem1	Open pull dialog...	Open pull dialog...
+  ToolStripSplitButton	toolStripButtonPull	Pull	Pull
+    item	pullToolStripMenuItem1	Open &pull dialog...	Ctrl+Down	FormBrowse
+    separator
+    item	mergeToolStripMenuItem	Pull - &merge		FormBrowse
+    item	rebaseToolStripMenuItem1	Pull - &rebase		FormBrowse
+    item	fetchToolStripMenuItem	&Fetch		FormBrowse
+    item	fetchAllToolStripMenuItem	Fetch &all		FormBrowse
+    item	fetchPruneAllToolStripMenuItem	F&etch and prune all		FormBrowse
+    separator
+    item	setDefaultPullButtonActionToolStripMenuItem	Set &default Pull button action		FormBrowse
+  ToolStripPushButton	toolStripButtonPush	Push	Push
+  ToolStripButton	toolStripButtonCommit	Commit	Commit
+  ToolStripSplitButton	toolStripSplitStash		Manage stashes
+    item	stashChangesToolStripMenuItem	&Stash	Ctrl+Alt+Up	FormBrowse
+    item	stashStagedToolStripMenuItem	S&tash staged	Ctrl+Shift+Alt+Up	FormBrowse
+    item	stashPopToolStripMenuItem	Stash &pop	Ctrl+Alt+Down	FormBrowse
+    separator
+    item	manageStashesToolStripMenuItem	&Manage stashes...		FormBrowse
+    item	createAStashToolStripMenuItem	&Create a stash...		FormBrowse
+  separator
+  ToolStripButton	toolStripFileExplorer		File Explorer
+  ToolStripSplitButton	userShell		Git bash
+  ToolStripButton	EditSettings		Settings
+toolbar	ToolStripFilters	Filters		FormBrowse
+  ToolStripSplitButton	tsbtnAdvancedFilter		Advanced filter
+    item	tsmiResetPathFilters	Reset &path filter		FormBrowse
+    item	tsmiResetAllFilters	&Reset revision filters		FormBrowse
+    separator
+    item	tsmiAdvancedFilter	&Advanced filter		FormBrowse
+  ToolStripButton	tsbShowReflog
+  ToolStripSplitButton	tssbtnShowBranches
+    item	tsmiShowBranchesAll	&All branches		FormBrowse
+    item	tsmiShowBranchesCurrent	&Current branch only		FormBrowse
+    item	tsmiShowBranchesFiltered	&Filtered branches		FormBrowse
+  ToolStripLabel	toolStripLabel1	&Branches:	Branch filter
+  ToolStripComboBox	tscboBranchFilter
+  ToolStripDropDownButton	tsddbtnBranchFilter	Branch type	Branch type
+    item	tsmiBranchLocal	&Local		FormBrowse
+    item	tsmiBranchRemote	&Remote		FormBrowse
+    item	tsmiBranchTag	&Tag		FormBrowse
+  separator
+  ToolStripLabel	tslblRevisionFilter	&Filter:	Text filter
+  ToolStripComboBox	tstxtRevisionFilter
+  ToolStripDropDownButton	tsddbtnRevisionFilter	Filter type	Filter type
+    item	tsmiCommitFilter	Commit &message		FormBrowse
+    item	tsmiCommitterFilter	&Committer		FormBrowse
+    item	tsmiAuthorFilter	&Author		FormBrowse
+    item	tsmiDiffContainsFilter	&Diff contains (SLOW)		FormBrowse
+  ToolStripButton	tsmiShowOnlyFirstParent
+toolbar	ToolStripScripts	Scripts		FormBrowse

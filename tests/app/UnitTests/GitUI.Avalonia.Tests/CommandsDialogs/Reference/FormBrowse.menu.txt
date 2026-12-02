@@ -1,0 +1,223 @@
+# WinForms reference dump: FormBrowse main menu
+# Reference commit: ae47bb2a6 (read with git show; the working tree is never read)
+# Generator: .scrum/tools/winforms-dump/dump-formbrowse.cs (not committed, G34), SHA-256 497d12a3277eb9edf8e48b73fdfb5bfcd852610d91152d66be4704351a07b2f7
+# Command: dotnet run .scrum/tools/winforms-dump/dump-formbrowse.cs -- <repository> <output folder>
+# Sources:
+#   src/app/GitUI/CommandsDialogs/FormBrowse.Designer.cs: top-level items and their order, Repository/Commands/Dashboard/Plugins/Repository hosts sub-items, texts, ShortcutKeys
+#   src/app/GitUI/CommandsDialogs/Menus/StartToolStripMenuItem.Designer.cs, src/app/GitUI/CommandsDialogs/Menus/ToolsToolStripMenuItem.Designer.cs, src/app/GitUI/CommandsDialogs/Menus/HelpToolStripMenuItem.Designer.cs: the Start, Tools and Help menu controls (texts, items, ShortcutKeys)
+#   src/app/GitUI/CommandsDialogs/FormBrowse.cs, src/app/GitUI/CommandsDialogs/Menus/StartToolStripMenuItem.cs, src/app/GitUI/CommandsDialogs/Menus/ToolsToolStripMenuItem.cs, src/app/GitUI/CommandsDialogs/Menus/HelpToolStripMenuItem.cs: ShortcutKeyDisplayString = …Command.X (shortcut shown from the hotkey defaults)
+#   src/app/GitUI/UserControls/RevisionGrid/RevisionGridMenuCommands.cs: Navigate and View items (CreateNavigateMenuCommands, CreateViewMenuCommands: names, texts, group headers, separators, hotkeys)
+#   src/app/GitUI/CommandsDialogs/BrowseDialog/FormBrowseMenus.cs: derived by hand into the generator: Navigate and View inserted after Repository; View gets a separator and Toolbars; Toolbars lists each toolbar's items by tooltip
+#   src/app/GitUI/CommandsDialogs/FormBrowse.InitMenusAndToolbars.cs: derived by hand into the generator: the six fetch/pull shortcut buttons inserted before Pull (texts without '&')
+#   src/app/GitUI/UserControls/FilterToolBar.Designer.cs: the Filters toolbar items
+#   src/app/GitUI/Hotkey/HotkeySettingsManager.cs: the default gestures
+#   Toolbars submenu texts are the items' tooltips WITHOUT the shortcut suffix WinForms appends at run time
+# Format: indent (2 spaces per level) kind<TAB>name<TAB>text<TAB>shortcut (Avalonia KeyGesture, Linux default)<TAB>translation category; trailing empty columns are left out. Kinds: item, header (disabled group header), separator, toolbar / toolbar-item (View → Toolbars).
+# Do not edit by hand; regenerate. Lines starting with # are comments.
+item	fileToolStripMenuItem	&Start		FormBrowse
+  item	initNewRepositoryToolStripMenuItem	&Create new repository...		FormBrowse
+  item	openToolStripMenuItem	&Open...	Ctrl+O	FormBrowse
+  item	tsmiFavouriteRepositories	&Favorite repositories		FormBrowse
+    item	toolStripMenuItem4	...		FormBrowse
+  item	tsmiRecentRepositories	&Recent repositories		FormBrowse
+    item	toolStripMenuItem2	...		FormBrowse
+    separator
+    item	tsmiRecentRepositoriesClear	Clear list		FormBrowse
+  separator
+  item	cloneToolStripMenuItem	C&lone repository...		FormBrowse
+  separator
+  item	exitToolStripMenuItem	E&xit	Ctrl+Q	FormBrowse
+item	dashboardToolStripMenuItem	&Dashboard		FormBrowse
+  item	refreshDashboardToolStripMenuItem	&Refresh		FormBrowse
+  separator
+item	repositoryToolStripMenuItem	&Repository		FormBrowse
+  item	refreshToolStripMenuItem	&Refresh		FormBrowse
+  item	fileExplorerToolStripMenuItem	File E&xplorer	Ctrl+Shift+O	FormBrowse
+  separator
+  item	manageRemoteRepositoriesToolStripMenuItem1	Remo&te repositories...		FormBrowse
+  separator
+  item	manageSubmodulesToolStripMenuItem	Manage &submodules...		FormBrowse
+  item	updateAllSubmodulesToolStripMenuItem	&Update all submodules		FormBrowse
+  item	synchronizeAllSubmodulesToolStripMenuItem	Synchronize all su&bmodules		FormBrowse
+  separator
+  item	manageWorktreeToolStripMenuItem	Manage &worktrees...	Ctrl+Alt+W	FormBrowse
+  separator
+  item	editgitignoreToolStripMenuItem1	Edit .git&ignore		FormBrowse
+  item	editgitinfoexcludeToolStripMenuItem	Edit .git/info/&exclude		FormBrowse
+  item	editGitAttributesToolStripMenuItem	Edit .git&attributes		FormBrowse
+  item	editmailmapToolStripMenuItem	Edit .&mailmap		FormBrowse
+  item	menuitemSparse	Sparse Wor&king Copy		FormBrowse
+  separator
+  item	gitMaintenanceToolStripMenuItem	&Git maintenance		FormBrowse
+    item	compressGitDatabaseToolStripMenuItem	&Compress git database		FormBrowse
+    item	recoverLostObjectsToolStripMenuItem	&Recover lost objects...		FormBrowse
+    item	deleteIndexLockToolStripMenuItem	&Delete index.lock		FormBrowse
+    item	editLocalGitConfigToolStripMenuItem	&Edit .git/config		FormBrowse
+  item	repoSettingsToolStripMenuItem	Rep&ository settings...		FormBrowse
+  separator
+  item	closeToolStripMenuItem	&Close (go to Dashboard)	Ctrl+W	FormBrowse
+item	navigateToolStripMenuItem	&Navigate		FormBrowse
+  item	ToggleBetweenArtificialAndHeadCommits	&Toggle between artificial and HEAD commits	Ctrl+OemBackslash	RevisionGrid
+  item	GotoCurrentRevision	Go to c&urrent revision	Ctrl+Shift+C	RevisionGrid
+  item	GotoCommit	Go to &commit...	Ctrl+Shift+G	RevisionGrid
+  separator
+  item	GotoChildCommit	Go to c&hild commit	Ctrl+N	RevisionGrid
+  item	GotoParentCommit	Go to &parent commit	Ctrl+P	RevisionGrid
+  item	GotoFirstParentCommit	Go to f&irst parent commit	Ctrl+Left	RevisionGrid
+  item	GotoLastParentCommit	Go to &last parent commit	Ctrl+Right	RevisionGrid
+  item	GotoMergeBaseCommit	Go to common &ancestor (merge base)	Ctrl+Shift+K	RevisionGrid
+  separator
+  item	NavigateBackward	Navigate &backward	Alt+Left	RevisionGrid
+  item	NavigateForward	Navigate &forward	Alt+Right	RevisionGrid
+  separator
+  item	QuickSearch	&Quick search		RevisionGrid
+  item	PrevQuickSearch	Quick search p&revious	Alt+Up	RevisionGrid
+  item	NextQuickSearch	Quick search &next	Alt+Down	RevisionGrid
+item	viewToolStripMenuItem	&View		FormBrowse
+  header	BranchesToolStripMenuItem	Branches		RevisionGrid
+  item	ShowAllBranches	Show &all branches	Ctrl+Shift+A	RevisionGrid
+  item	ShowCurrentBranchOnly	Show &current branch only	Ctrl+Shift+U	RevisionGrid
+  item	ShowFilteredBranches	Show &filtered branches	Ctrl+Shift+T	RevisionGrid
+  item	ShowReflogReferences	Show &reflog references	Ctrl+Shift+L	RevisionGrid
+  separator
+  item	filterToolStripMenuItem	Advanced filter...	Ctrl+I	RevisionGrid
+  separator
+  item	drawNonrelativesGrayToolStripMenuItem	Draw non relatives gra&y		RevisionGrid
+  item	HighlightSelectedBranch	Highlight selected branch (until refresh)	Ctrl+Shift+B	RevisionGrid
+  separator
+  header	CommitsToolStripMenuItem	Commits		RevisionGrid
+  item	ShowArtificialCommits	Show artificial commits		RevisionGrid
+  item	ShowStashes	Show stashes		RevisionGrid
+  item	showGitNotesToolStripMenuItem	Show git &notes		RevisionGrid
+  item	ShowSessionRefs	Show agentic sessions (&Q)		RevisionGrid
+  separator
+  header	Grid_labelsToolStripMenuItem	Grid labels		RevisionGrid
+  item	ShowRemoteBranches	Show remote &branches	Ctrl+Shift+R	RevisionGrid
+  item	showTagsToolStripMenuItem	Show &tags	Ctrl+Alt+T	RevisionGrid
+  item	ShowSuperprojectTags	Show su&perproject tags		RevisionGrid
+  item	ShowSuperprojectRemoteBranches	Show superpro&ject remote branches		RevisionGrid
+  item	ShowSuperprojectBranches	Show sup&erproject branches		RevisionGrid
+  separator
+  header	Grid_infoToolStripMenuItem	Grid info		RevisionGrid
+  item	showBuildStatusIconToolStripMenuItem	Show build status &icon		RevisionGrid
+  item	showBuildStatusTextToolStripMenuItem	Show build status te&xt		RevisionGrid
+  item	showCommitMessageBodyToolStripMenuItem	Show commit message body		RevisionGrid
+  item	showAuthorDateToolStripMenuItem	Sho&w author date		RevisionGrid
+  item	showRelativeDateToolStripMenuItem	Show relati&ve date		RevisionGrid
+  separator
+  header	ColumnsToolStripMenuItem	Columns		RevisionGrid
+  item	showRevisionGraphColumnToolStripMenuItem	Show revision &graph column		RevisionGrid
+  item	showGitNotesColumnToolStripMenuItem	Show Git &notes column		RevisionGrid
+  item	showAuthorAvatarColumnToolStripMenuItem	Show aut&hor avatar column		RevisionGrid
+  item	showAuthorNameColumnToolStripMenuItem	Show a&uthor name column		RevisionGrid
+  item	showDateColumnToolStripMenuItem	Show &date column		RevisionGrid
+  item	showIdColumnToolStripMenuItem	Show SHA&-1 column		RevisionGrid
+  separator
+  header	SortingToolStripMenuItem	Sorting		RevisionGrid
+  item	AuthorDateSort	&Sort commits by author date		RevisionGrid
+  item	TopoOrder	Arrange c&ommits by topo order (ancestor order)		RevisionGrid
+  separator
+  header	Settings_persistenceToolStripMenuItem	Settings persistence		RevisionGrid
+  item	SaveAsDefault	Save current view settings as default		RevisionGrid
+  separator
+  item	toolbarsMenuItem	Toolbars		FormBrowse
+    toolbar	ToolStripMain	Standard		FormBrowse
+      toolbar-item	RefreshButton	Refresh		FormBrowse
+      separator
+      toolbar-item	toggleLeftPanel	Toggle left panel		FormBrowse
+      toolbar-item	toggleSplitViewLayout	Toggle split view layout		FormBrowse
+      toolbar-item	menuCommitInfoPosition	Commit info position		FormBrowse
+      separator
+      toolbar-item	toolStripButtonLevelUp	Submodules		FormBrowse
+      toolbar-item	toolStripWorktrees	Worktrees		FormBrowse
+      toolbar-item	_NO_TRANSLATE_WorkingDir	WorkingDir		FormBrowse
+      toolbar-item	branchSelect	Change current branch		FormBrowse
+      separator
+      toolbar-item	pull_shortcut_fetchToolStripMenuItem	Fetch		FormBrowse
+      toolbar-item	pull_shortcut_fetchAllToolStripMenuItem	Fetch all		FormBrowse
+      toolbar-item	pull_shortcut_fetchPruneAllToolStripMenuItem	Fetch and prune all		FormBrowse
+      toolbar-item	pull_shortcut_mergeToolStripMenuItem	Pull - merge		FormBrowse
+      toolbar-item	pull_shortcut_rebaseToolStripMenuItem1	Pull - rebase		FormBrowse
+      toolbar-item	pull_shortcut_pullToolStripMenuItem1	Open pull dialog...		FormBrowse
+      toolbar-item	toolStripButtonPull	Pull		FormBrowse
+      toolbar-item	toolStripButtonPush	Push		FormBrowse
+      toolbar-item	toolStripButtonCommit	Commit		FormBrowse
+      toolbar-item	toolStripSplitStash	Manage stashes		FormBrowse
+      separator
+      toolbar-item	toolStripFileExplorer	File Explorer		FormBrowse
+      toolbar-item	userShell	Git bash		FormBrowse
+      toolbar-item	EditSettings	Settings		FormBrowse
+    toolbar	ToolStripFilters	Filters		FormBrowse
+      toolbar-item	tsbtnAdvancedFilter	Advanced filter		FormBrowse
+      toolbar-item	tsbShowReflog			FormBrowse
+      toolbar-item	tssbtnShowBranches			FormBrowse
+      toolbar-item	toolStripLabel1	Branch filter		FormBrowse
+      toolbar-item	tscboBranchFilter			FormBrowse
+      toolbar-item	tsddbtnBranchFilter	Branch type		FormBrowse
+      separator
+      toolbar-item	tslblRevisionFilter	Text filter		FormBrowse
+      toolbar-item	tstxtRevisionFilter			FormBrowse
+      toolbar-item	tsddbtnRevisionFilter	Filter type		FormBrowse
+      toolbar-item	tsmiShowOnlyFirstParent			FormBrowse
+    toolbar	ToolStripScripts	Scripts		FormBrowse
+item	commandsToolStripMenuItem	&Commands		FormBrowse
+  item	commitToolStripMenuItem	&Commit...	Ctrl+Space	FormBrowse
+  item	undoLastCommitToolStripMenuItem	&Undo last commit...		FormBrowse
+  item	pullToolStripMenuItem	Pull&/Fetch...	Ctrl+Down	FormBrowse
+  item	pushToolStripMenuItem	&Push...	Ctrl+Up	FormBrowse
+  separator
+  item	stashToolStripMenuItem	Ma&nage stashes...		FormBrowse
+  item	resetToolStripMenuItem	&Reset changes...		FormBrowse
+  item	cleanupToolStripMenuItem	Clean &working directory...		FormBrowse
+  separator
+  item	branchToolStripMenuItem	Create &branch...	Ctrl+B	FormBrowse
+  item	deleteBranchToolStripMenuItem	De&lete branch...		FormBrowse
+  item	checkoutBranchToolStripMenuItem	Chec&kout branch...	Ctrl+OemPeriod	FormBrowse
+  item	mergeBranchToolStripMenuItem	&Merge branches...	Ctrl+M	FormBrowse
+  item	rebaseToolStripMenuItem	R&ebase...	Ctrl+Shift+E	FormBrowse
+  item	runMergetoolToolStripMenuItem	&Solve merge conflicts...		FormBrowse
+  separator
+  item	tagToolStripMenuItem	Create &tag...	Ctrl+T	FormBrowse
+  item	deleteTagToolStripMenuItem	&Delete tag...		FormBrowse
+  separator
+  item	cherryPickToolStripMenuItem	Cherr&y pick...		FormBrowse
+  item	archiveToolStripMenuItem	Archi&ve revision...		FormBrowse
+  item	checkoutToolStripMenuItem	Check&out revision...		FormBrowse
+  item	bisectToolStripMenuItem	B&isect...		FormBrowse
+  item	toolStripMenuItemReflog	Show reflo&g...		FormBrowse
+  separator
+  item	formatPatchToolStripMenuItem	&Format patch...		FormBrowse
+  item	applyPatchToolStripMenuItem	&Apply patch...		FormBrowse
+  item	patchToolStripMenuItem	View patc&h file...		FormBrowse
+item	_repositoryHostsToolStripMenuItem	(Repository hosts)		FormBrowse
+  item	_forkCloneRepositoryToolStripMenuItem	&Fork/Clone repository...		FormBrowse
+  item	_viewPullRequestsToolStripMenuItem	View &pull requests...		FormBrowse
+  item	_createPullRequestsToolStripMenuItem	&Create pull requests...		FormBrowse
+  item	_addUpstreamRemoteToolStripMenuItem	&Add upstream remote		FormBrowse
+item	pluginsToolStripMenuItem	&Plugins		FormBrowse
+  item	pluginsLoadingToolStripMenuItem	Loading...		FormBrowse
+  separator
+  item	pluginSettingsToolStripMenuItem	Plugins &settings...		FormBrowse
+item	toolsToolStripMenuItem	&Tools		FormBrowse
+  item	gitBashToolStripMenuItem	Git &bash	Ctrl+G	FormBrowse
+  item	gitGUIToolStripMenuItem	Git &GUI		FormBrowse
+  item	kGitToolStripMenuItem	Git&K		FormBrowse
+  separator
+  item	PuTTYToolStripMenuItem	&PuTTY		FormBrowse
+    item	startAuthenticationAgentToolStripMenuItem	Start authentication agent		FormBrowse
+    item	generateOrImportKeyToolStripMenuItem	Generate or import key		FormBrowse
+  separator
+  item	gitcommandLogToolStripMenuItem	Git &command log	F12	FormBrowse
+  separator
+  item	settingsToolStripMenuItem	&Settings...	Ctrl+OemComma	FormBrowse
+item	helpToolStripMenuItem	&Help		FormBrowse
+  item	userManualToolStripMenuItem	User &manual		FormBrowse
+  item	changelogToolStripMenuItem	&Changelog		FormBrowse
+  separator
+  item	translateToolStripMenuItem	&Translate		FormBrowse
+  separator
+  item	donateToolStripMenuItem	&Donate		FormBrowse
+  item	tsmiTelemetryEnabled	&Yes, I allow telemetry		FormBrowse
+  item	reportAnIssueToolStripMenuItem	&Report an issue		FormBrowse
+  item	checkForUpdatesToolStripMenuItem	Check for &updates		FormBrowse
+  item	aboutToolStripMenuItem	&About		FormBrowse
