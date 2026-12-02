@@ -875,4 +875,99 @@ public sealed class FormBrowseShellAcceptanceTests
         second.Should().NotBeSameAs(first);
         window.CommitInfoTabControl.SelectedItem.Should().BeSameAs(first);
     }
+
+    // ---- Re-test 3 (G11/G12): neighbours of GE-012-D17 and the keyboard rework at 45fc76d09 ----
+
+    private static IEnumerable<TestCaseData> TabHotkeyFocusPlaces()
+    {
+        foreach (bool macOS in new[] { false, true })
+        {
+            foreach (string place in new[] { "grid", "leftPanel", "tabHeader" })
+            {
+                yield return new TestCaseData(macOS, place).SetArgDisplayNames(macOS ? "macOS" : "Linux", place);
+            }
+        }
+    }
+
+    // GE-012-D17 class: Ctrl+Tab (⌃Tab on macOS) cycles through every visible tab and wraps to the first, wherever the
+    // focus is outside menu mode (grid, left panel, a tab header); Ctrl+Shift+Tab goes back from the first to the last.
+    [AvaloniaTest]
+    [TestCaseSource(nameof(TabHotkeyFocusPlaces))]
+    public void AC3_CtrlTab_CyclesAndWrapsThroughEveryVisibleTab(bool macOS, string place)
+    {
+        FormBrowse window = _windows.Open(macOS ? _macOS : _linux, BrowseWindows.SampleRepository);
+        List<TabItem> visible = [.. window.CommitInfoTabControl.Items.OfType<TabItem>().Where(tab => tab.IsVisible)];
+        Control focus = place switch
+        {
+            "grid" => window.RevisionGrid,
+            "leftPanel" => window.repoObjectsTree,
+            _ => visible[0],
+        };
+        window.CommitInfoTabControl.SelectedItem = visible[0];
+        focus.Focus();
+        List<object?> selected = [];
+
+        for (int i = 0; i < visible.Count; i++)
+        {
+            Press(window, KeyGesture.Parse("Ctrl+Tab"));
+            selected.Add(window.CommitInfoTabControl.SelectedItem);
+        }
+
+        selected.Should().Equal([.. visible.Skip(1), visible[0]]);
+        Press(window, KeyGesture.Parse("Ctrl+Shift+Tab"));
+        window.CommitInfoTabControl.SelectedItem.Should().BeSameAs(visible[^1]);
+        window.mainMenuStrip.IsOpen.Should().BeFalse();
+        MessageCount().Should().Be(0);
+    }
+
+    // GE-012-D17 neighbour: on the Dashboard (no tabs) Ctrl+Tab does nothing and does not throw.
+    [AvaloniaTest]
+    public void AC3_CtrlTabOnTheDashboard_DoesNothing()
+    {
+        FormBrowse window = _windows.Open(_linux, repository: null);
+
+        Press(window, KeyGesture.Parse("Ctrl+Tab"));
+
+        _windows.ViewModel!.IsDashboard.Should().BeTrue();
+        MessageCount().Should().Be(0);
+    }
+
+    // GE-012-D17 neighbour: plain Tab and Shift+Tab still move the focus (the Tab hotkeys run first, but only with Ctrl).
+    [AvaloniaTest]
+    public void AC3_PlainTabAndShiftTab_StillMoveTheFocus()
+    {
+        FormBrowse window = _windows.Open(_linux, BrowseWindows.SampleRepository);
+        window.RevisionGrid.Focus();
+        object? tab = window.CommitInfoTabControl.SelectedItem;
+
+        Press(window, KeyGesture.Parse("Tab"));
+        Focused(window).Should().NotBeSameAs(window.RevisionGrid);
+        Press(window, KeyGesture.Parse("Shift+Tab"));
+
+        Focused(window).Should().BeSameAs(window.RevisionGrid);
+        window.CommitInfoTabControl.SelectedItem.Should().BeSameAs(tab);
+    }
+
+    // Menus from the keyboard (GE-012-D15 neighbour): F10, → moves to the next visible menu, ↓ opens it with its first
+    // item, Esc twice leaves menu mode.
+    [AvaloniaTest]
+    public void AC3_F10ArrowsAndEsc_WalkTheMenuBar()
+    {
+        FormBrowse window = _windows.Open(_linux, BrowseWindows.SampleRepository);
+        window.RevisionGrid.Focus();
+        List<MenuItem> topLevel = [.. window.mainMenuStrip.Items.OfType<MenuItem>().Where(item => item.IsVisible)];
+
+        Press(window, KeyGesture.Parse("F10"));
+        Focused(window).Should().BeSameAs(topLevel[0]);
+        Press(window, KeyGesture.Parse("Right"));
+        Focused(window).Should().BeSameAs(topLevel[1]);
+        Press(window, KeyGesture.Parse("Down"));
+        topLevel[1].IsSubMenuOpen.Should().BeTrue();
+
+        Press(window, KeyGesture.Parse("Escape"));
+        Press(window, KeyGesture.Parse("Escape"));
+
+        topLevel[1].IsSubMenuOpen.Should().BeFalse();
+        window.mainMenuStrip.IsOpen.Should().BeFalse();
+    }
 }
