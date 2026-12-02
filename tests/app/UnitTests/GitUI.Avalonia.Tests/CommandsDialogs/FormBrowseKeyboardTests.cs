@@ -262,4 +262,126 @@ public sealed class FormBrowseKeyboardTests
             ran.Should().Equal([binding.Command], $"{binding.Gesture} should run {binding.Command} once");
         }
     }
+
+    // ---- GE-012-D18: ending menu mode returns the focus to where it was ----
+
+    private static void MenuModeShouldHaveEndedWithFocusOn(Window window, IInputElement expected)
+    {
+        ((FormBrowse)window).mainMenuStrip.IsOpen.Should().BeFalse();
+        Focused(window).Should().BeSameAs(expected);
+    }
+
+    private static void TabShouldKeepMoving(Window window)
+    {
+        List<object?> visited = [];
+        for (int i = 0; i < 4; i++)
+        {
+            Press(window, PhysicalKey.Tab);
+            visited.Add(Focused(window));
+        }
+
+        visited.Distinct().Count().Should().BeGreaterThan(2, "Tab should keep moving on after the menu closed");
+        visited.Should().NotContain(item => item is MenuItem);
+    }
+
+    [AvaloniaTest]
+    public void Alt_C_Esc_Esc_then_Tab_should_cycle_left_panel_grid_and_Commit_tab()
+    {
+        FormBrowse window = _windows.Open(_linux, BrowseWindows.SampleRepository);
+        window.RevisionGrid.Focus();
+        BrowseWindows.Pump();
+
+        Press(window, PhysicalKey.C, RawInputModifiers.Alt);
+        Press(window, PhysicalKey.Escape);
+        Press(window, PhysicalKey.Escape);
+
+        MenuModeShouldHaveEndedWithFocusOn(window, window.RevisionGrid);
+        TabShouldKeepMoving(window);
+    }
+
+    [AvaloniaTest]
+    public void F10_Right_x4_Down_x2_Esc_Esc_should_restore_the_focus()
+    {
+        FormBrowse window = _windows.Open(_linux, BrowseWindows.SampleRepository);
+        window.RevisionGrid.Focus();
+        BrowseWindows.Pump();
+
+        Press(window, PhysicalKey.F10);
+        for (int i = 0; i < 4; i++)
+        {
+            Press(window, PhysicalKey.ArrowRight);
+        }
+
+        Press(window, PhysicalKey.ArrowDown);
+        Press(window, PhysicalKey.ArrowDown);
+        Press(window, PhysicalKey.Escape);
+        Press(window, PhysicalKey.Escape);
+
+        MenuModeShouldHaveEndedWithFocusOn(window, window.RevisionGrid);
+        TabShouldKeepMoving(window);
+    }
+
+    [AvaloniaTest]
+    public void F10_then_Esc_should_restore_the_focus()
+    {
+        FormBrowse window = _windows.Open(_linux, BrowseWindows.SampleRepository);
+        window.RevisionGrid.Focus();
+        BrowseWindows.Pump();
+
+        Press(window, PhysicalKey.F10);
+        Press(window, PhysicalKey.Escape);
+
+        MenuModeShouldHaveEndedWithFocusOn(window, window.RevisionGrid);
+    }
+
+    [AvaloniaTest]
+    public void Alt_C_then_Esc_should_close_the_drop_down_and_a_second_Esc_restore_the_focus()
+    {
+        FormBrowse window = _windows.Open(_linux, BrowseWindows.SampleRepository);
+        window.RevisionGrid.Focus();
+        BrowseWindows.Pump();
+
+        Press(window, PhysicalKey.C, RawInputModifiers.Alt);
+        Press(window, PhysicalKey.Escape);
+        window.commandsToolStripMenuItem.IsSubMenuOpen.Should().BeFalse();
+        Press(window, PhysicalKey.Escape);
+
+        MenuModeShouldHaveEndedWithFocusOn(window, window.RevisionGrid);
+    }
+
+    [AvaloniaTest]
+    public void A_click_on_Commands_then_Esc_should_restore_the_focus()
+    {
+        FormBrowse window = _windows.Open(_linux, BrowseWindows.SampleRepository);
+        window.RevisionGrid.Focus();
+        BrowseWindows.Pump();
+        MenuItem commands = window.commandsToolStripMenuItem;
+        Point centre = commands.TranslatePoint(new Point(commands.Bounds.Width / 2, commands.Bounds.Height / 2), window)!.Value;
+
+        window.MouseDown(centre, MouseButton.Left);
+        window.MouseUp(centre, MouseButton.Left);
+        BrowseWindows.Pump();
+        Press(window, PhysicalKey.Escape);
+        Press(window, PhysicalKey.Escape);
+
+        MenuModeShouldHaveEndedWithFocusOn(window, window.RevisionGrid);
+    }
+
+    [AvaloniaTest]
+    public void Running_a_menu_command_should_restore_the_focus()
+    {
+        FormBrowse window = _windows.Open(_linux, BrowseWindows.SampleRepository);
+        window.RevisionGrid.Focus();
+        BrowseWindows.Pump();
+        int clicks = 0;
+        Press(window, PhysicalKey.C, RawInputModifiers.Alt);
+        Press(window, PhysicalKey.ArrowDown);
+        MenuItem item = Focused(window).Should().BeAssignableTo<MenuItem>().Subject;
+        item.Command = null;
+        item.Click += (_, _) => clicks++;
+        Press(window, PhysicalKey.Enter);
+
+        clicks.Should().Be(1);
+        MenuModeShouldHaveEndedWithFocusOn(window, window.RevisionGrid);
+    }
 }

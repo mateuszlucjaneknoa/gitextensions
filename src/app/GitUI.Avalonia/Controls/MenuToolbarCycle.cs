@@ -38,6 +38,10 @@ public sealed class MenuToolbarCycle
         // Tunnel: before the focus navigation takes Ctrl+Tab and before the hotkeys see it.
         root.AddHandler(InputElement.KeyDownEvent, OnKeyDown, RoutingStrategies.Tunnel);
         root.AddHandler(InputElement.GotFocusEvent, OnGotFocus, RoutingStrategies.Bubble, handledEventsToo: true);
+        if (menu is not null)
+        {
+            menu.Closed += OnMenuClosed;
+        }
     }
 
     /// <summary>
@@ -65,6 +69,30 @@ public sealed class MenuToolbarCycle
 
     private IEnumerable<ToolStrip> Toolbars()
         => _root.GetVisualDescendants().OfType<ToolStrip>().Where(bar => bar.IsEffectivelyVisible && bar.FocusableItems.Any());
+
+    // When menu mode ends (Esc, or a command ran) the focus is still on the closed menu item: return it to where it was
+    // before the menu opened, as WinForms does (GE-012-D18). If the focus has already moved elsewhere, leave it.
+    // Posted: the menu moves the focus onto the top-level item itself while it closes.
+    private void OnMenuClosed(object? sender, RoutedEventArgs e)
+        => global::Avalonia.Threading.Dispatcher.UIThread.Post(RestoreFocus, global::Avalonia.Threading.DispatcherPriority.Input);
+
+    private void RestoreFocus()
+    {
+        if (_menu is { IsOpen: true })
+        {
+            return;
+        }
+
+        object? focused = _root.FocusManager?.GetFocusedElement();
+
+        // The menu bar is a "tab once" container that remembers the item last focused in it: left set, forward Tab from the
+        // last tab stop wraps into the menu bar instead of to the first stop, and sticks there.
+        KeyboardNavigation.SetTabOnceActiveElement(_menu!, null);
+        if ((focused is null || IsInMenu(focused)) && _outside is { IsEffectivelyVisible: true, IsEffectivelyEnabled: true, Focusable: true })
+        {
+            _outside.Focus(NavigationMethod.Directional);
+        }
+    }
 
     private void OnGotFocus(object? sender, FocusChangedEventArgs e)
     {
