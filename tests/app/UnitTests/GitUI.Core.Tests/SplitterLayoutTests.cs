@@ -73,4 +73,27 @@ public sealed class SplitterLayoutTests
     {
         SplitterLayout.StoredDpi.Should().Be(96);
     }
+
+    [TestCase(900, 923, 923 - Width - 25)]
+    [TestCase(300, 923, 300)]
+    [TestCase(100, 923, 192)]
+    public void A_fixed_first_side_should_be_clamped_to_both_minimums(double stored, double total, double expected)
+    {
+        SplitterDefinition main = _left with { Panel1MinSize = 192 };
+
+        SplitterLayout.ClampFixedSide(main, stored, total).Should().Be(expected);
+    }
+
+    [Test]
+    public void A_fixed_second_side_should_leave_the_first_its_minimum()
+    {
+        SplitterLayout.ClampFixedSide(_right, fixedLength: 640, total: 650).Should().Be(650 - Width - SplitterDefinition.DefaultMinSize);
+    }
+
+    [Test]
+    public void Minimums_should_default_to_the_WinForms_25()
+    {
+        _left.Panel1MinSize.Should().Be(25);
+        _left.Panel2MinSize.Should().Be(25);
+    }
 }

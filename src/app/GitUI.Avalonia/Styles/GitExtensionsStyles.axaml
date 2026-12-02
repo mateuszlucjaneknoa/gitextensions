@@ -132,7 +132,6 @@
   <Style Selector="HyperlinkButton:pointerover, HyperlinkButton:pressed">
     <Setter Property="Foreground" Value="{DynamicResource GE.Link.Foreground}" />
   </Style>
-
   <!--
     §5.8 Tabs: header in the UI font size and ControlText (never GrayText, contrast ≥ 4.5:1), min height 21, raised
     rectangular tabs; the selected one is joined to the page, which has a 1 px border (GE-007-UX1).
@@ -163,5 +162,71 @@
   <Style Selector="TabControl /template/ ContentPresenter#PART_SelectedContentHost">
     <Setter Property="BorderBrush" Value="{DynamicResource GE.Tab.Border}" />
     <Setter Property="BorderThickness" Value="1" />
+  </Style>
+
+  <!-- §5.5 Menu separators: a 6 px row with a 1 px line, after the icon column (GE-012-UX5). -->
+  <Style Selector="MenuItem Separator, ContextMenu Separator, MenuFlyoutPresenter Separator">
+    <Setter Property="Height" Value="1" />
+    <Setter Property="Margin" Value="28,2,2,3" />
+    <Setter Property="Background" Value="{DynamicResource GE.Menu.Separator}" />
+  </Style>
+
+  <!--
+    §5.6 Toolbar items (class "tool"): no border or background at rest, the toolbar tokens when hovered, pressed, checked
+    or with the drop-down open; split and drop-down arrows ≈ 13 px. Content styles reach only the item's own content
+    ("> "), never the items of its drop-down (GE-012-UX1).
+  -->
+  <Style Selector=":is(TemplatedControl).tool">
+    <Setter Property="IsTabStop" Value="False" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="Padding" Value="2" />
+    <Setter Property="MinWidth" Value="23" />
+    <Setter Property="MinHeight" Value="22" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+  <Style Selector=":is(TemplatedControl).tool > Image, :is(TemplatedControl).tool > StackPanel > Image">
+    <Setter Property="Width" Value="16" />
+    <Setter Property="Height" Value="16" />
+  </Style>
+  <Style Selector=":is(TemplatedControl).tool > StackPanel">
+    <Setter Property="Orientation" Value="Horizontal" />
+    <Setter Property="Spacing" Value="3" />
+  </Style>
+  <Style Selector="Button.tool /template/ ContentPresenter#PART_ContentPresenter, ToggleButton.tool /template/ ContentPresenter#PART_ContentPresenter, SplitButton.tool /template/ Button /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="1" />
+  </Style>
+  <Style Selector="SplitButton.tool /template/ Button">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="Foreground" Value="{DynamicResource GE.Sys.ControlText}" />
+  </Style>
+  <Style Selector="SplitButton.tool /template/ Border#SeparatorBorder">
+    <Setter Property="Background" Value="Transparent" />
+  </Style>
+  <Style Selector="Button.tool:pointerover /template/ ContentPresenter#PART_ContentPresenter, ToggleButton.tool:pointerover /template/ ContentPresenter#PART_ContentPresenter, SplitButton.tool /template/ Button:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource GE.Toolbar.HoverBackground}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource GE.Toolbar.HoverBorder}" />
+  </Style>
+  <Style Selector="Button.tool:pressed /template/ ContentPresenter#PART_ContentPresenter, ToggleButton.tool:pressed /template/ ContentPresenter#PART_ContentPresenter, ToggleButton.tool:checked /template/ ContentPresenter#PART_ContentPresenter, DropDownButton.tool:flyout-open /template/ ContentPresenter#PART_ContentPresenter, SplitButton.tool /template/ Button:pressed /template/ ContentPresenter#PART_ContentPresenter, SplitButton.tool:flyout-open /template/ Button /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource GE.Toolbar.PressedBackground}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource GE.Toolbar.PressedBorder}" />
+  </Style>
+  <Style Selector="SplitButton.tool:flyout-open /template/ Button, SplitButton.tool /template/ Button:pressed">
+    <Setter Property="Background" Value="{DynamicResource GE.Toolbar.PressedBackground}" />
+    <Setter Property="Foreground" Value="{DynamicResource GE.Sys.ControlText}" />
+  </Style>
+  <Style Selector="SplitButton.tool /template/ Button#PART_SecondaryButton">
+    <Setter Property="MinWidth" Value="0" />
+    <Setter Property="Width" Value="13" />
+    <Setter Property="Padding" Value="0" />
+  </Style>
+  <Style Selector="SplitButton.tool /template/ PathIcon, DropDownButton.tool /template/ PathIcon#DropDownGlyph">
+    <Setter Property="Width" Value="7" />
+    <Setter Property="Height" Value="4" />
+    <Setter Property="Margin" Value="1,0" />
   </Style>
 </Styles>

@@ -10,6 +10,8 @@ using GitUI.Avalonia.CommandsDialogs;
 using GitUI.Avalonia.Hotkey;
 using GitUI.Avalonia.Platform;
 using GitUI.AvaloniaTests.Helpers;
+using GitUI.CommandsDialogs;
+using GitUI.UserControls.RevisionGrid;
 using NSubstitute;
 
 namespace GitUI.AvaloniaTests.Hotkey;
@@ -24,6 +26,9 @@ public sealed class HotkeyTests
 {
     private const string FormBrowseOwner = "FormBrowse";
     private const string RevisionGridOwner = "RevisionGridControl";
+
+    // The fixture's marker of a command without a default gesture.
+    private const string NoDefault = "-";
 
     private static readonly DesktopEnvironment _linux = new(DesktopPlatform.Linux);
     private static readonly DesktopEnvironment _macOS = new(DesktopPlatform.MacOS);
@@ -43,6 +48,10 @@ public sealed class HotkeyTests
         // ⌘Tab is the app switcher: the next/previous tab keep Control (S4).
         [(FormBrowseOwner, "FocusNextTab")] = "Ctrl+Tab",
         [(FormBrowseOwner, "FocusPrevTab")] = "Ctrl+Shift+Tab",
+
+        // D85: the grid toggles that collided with Git bash ⌥⌘T and Merge branches ⇧⌘M.
+        [(RevisionGridOwner, "ToggleShowTags")] = "Ctrl+Meta+T",
+        [(RevisionGridOwner, "ToggleHideMergeCommits")] = "Ctrl+Meta+M",
     };
 
     private BrowseWindows _windows = null!;
@@ -57,10 +66,10 @@ public sealed class HotkeyTests
         => File.ReadLines(Path.Join(AppContext.BaseDirectory, "CommandsDialogs", "Reference", "FormBrowse.hotkeys.txt"))
             .Where(line => !line.StartsWith('#') && line.Length > 0)
             .Select(line => line.Split('\t'))
-            .Select(parts => (parts[0], parts[1], parts[2]));
+            .Select(parts => (parts[0], parts[1], parts[2] == NoDefault ? string.Empty : parts[2]));
 
     private static HotkeyDefinition Definition(string owner, string command)
-        => owner == FormBrowseOwner ? FormBrowseHotkeys.Get(command) : RevisionGridHotkeys.Find(command)!;
+        => owner == FormBrowseOwner ? FormBrowseHotkeys.Get(Enum.Parse<FormBrowseCommand>(command)) : RevisionGridHotkeys.Find(Enum.Parse<RevisionGridCommand>(command))!;
 
     private static IEnumerable<HotkeyDefinition> Definitions(string owner)
         => owner == FormBrowseOwner ? FormBrowseHotkeys.All : RevisionGridHotkeys.All;
@@ -70,7 +79,7 @@ public sealed class HotkeyTests
     {
         foreach (string owner in new[] { FormBrowseOwner, RevisionGridOwner })
         {
-            Definitions(owner).Select(definition => definition.Command).Should().BeEquivalentTo(
+            Definitions(owner).Select(definition => definition.Command.ToString()).Should().BeEquivalentTo(
                 Reference().Where(hotkey => hotkey.Owner == owner).Select(hotkey => hotkey.Command), owner);
         }
     }
@@ -112,9 +121,9 @@ public sealed class HotkeyTests
     [Test]
     public void Menu_shortcuts_should_be_the_WinForms_ShortcutKeys()
     {
-        FormBrowseHotkeys.Get(FormBrowseHotkeys.Exit).Resolve(_linux).Should().Be(KeyGesture.Parse("Ctrl+Q"));
-        FormBrowseHotkeys.Get(FormBrowseHotkeys.FileExplorer).Resolve(_linux).Should().Be(KeyGesture.Parse("Ctrl+Shift+O"));
-        FormBrowseHotkeys.Get(FormBrowseHotkeys.GitCommandLog).Resolve(_linux).Should().Be(KeyGesture.Parse("F12"));
+        FormBrowseHotkeys.Get(FormBrowseMenuShortcut.Exit).Resolve(_linux).Should().Be(KeyGesture.Parse("Ctrl+Q"));
+        FormBrowseHotkeys.Get(FormBrowseMenuShortcut.FileExplorer).Resolve(_linux).Should().Be(KeyGesture.Parse("Ctrl+Shift+O"));
+        FormBrowseHotkeys.Get(FormBrowseMenuShortcut.GitCommandLog).Resolve(_linux).Should().Be(KeyGesture.Parse("F12"));
     }
 
     [TestCase("Ctrl+Shift+P", false, "Ctrl+Shift+P")]
@@ -194,9 +203,13 @@ public sealed class HotkeyTests
         FormBrowse window = _windows.Open(_linux, BrowseWindows.SampleRepository);
         window.repoObjectsTree.Focus();
 
+        // Ctrl+Shift+U (show current branch only) is not a text-editing key, so it works from anywhere. Ctrl+Shift+A is one
+        // under WinForms' rule (Shift ignored, Ctrl+A), so it only works with the grid focused (sanity I2).
+        window.KeyPressQwerty(PhysicalKey.U, RawInputModifiers.Control | RawInputModifiers.Shift);
         window.KeyPressQwerty(PhysicalKey.A, RawInputModifiers.Control | RawInputModifiers.Shift);
 
-        NotPortedShown("Show all branches");
+        NotPortedShown("Show current branch only");
+        NotPortedShown("Show all branches", times: 0);
     }
 
     [AvaloniaTest]
@@ -262,7 +275,7 @@ public sealed class HotkeyTests
         FormBrowse window = _windows.Open(_macOS, BrowseWindows.SampleRepository);
         HotkeyDispatcher dispatcher = window.Hotkeys;
 
-        foreach ((string itemName, string command) in FormBrowseHotkeys.MenuItemCommands)
+        foreach ((string itemName, Enum command) in FormBrowseHotkeys.MenuItemCommands)
         {
             // Only the menu bar is exported; toolbar drop-downs stay with the dispatcher (Stash: ⌥⌘↑).
             MenuItem? item = window.mainMenuStrip.GetLogicalDescendants().OfType<MenuItem>().FirstOrDefault(menuItem => menuItem.Name == itemName);
@@ -278,7 +291,8 @@ public sealed class HotkeyTests
             (native && gridOnly).Should().BeFalse(itemName);
         }
 
-        dispatcher.HandledByNativeMenu.Should().Contain("Commit").And.NotContain("PullOrFetch").And.NotContain("Push").And.NotContain("Stash");
+        dispatcher.HandledByNativeMenu.Should().Contain(FormBrowseCommand.Commit).And.Contain(FormBrowseCommand.OpenSettings)
+            .And.NotContain(FormBrowseCommand.PullOrFetch).And.NotContain(FormBrowseCommand.Push).And.NotContain(FormBrowseCommand.Stash);
 
         // ⌘↩ is the native menu's: the dispatcher does not run it a second time.
         window.KeyPressQwerty(PhysicalKey.Enter, RawInputModifiers.Meta);
@@ -288,8 +302,8 @@ public sealed class HotkeyTests
     private static TextBox FilterTextBox(FormBrowse window)
         => window.tstxtRevisionFilter.GetVisualDescendants().OfType<TextBox>().First();
 
-    private void NotPortedShown(string command)
-        => _windows.MessageBoxes.Received(1).ShowAsync(Arg.Any<object?>(), NotPorted.Message(command), Arg.Any<string>(), MessageBoxButtons.OK, MessageBoxIcon.Information, Arg.Any<MessageBoxResult>(), Arg.Any<bool>());
+    private void NotPortedShown(string command, int times = 1)
+        => _windows.MessageBoxes.Received(times).ShowAsync(Arg.Any<object?>(), NotPorted.Message(command), Arg.Any<string>(), MessageBoxButtons.OK, MessageBoxIcon.Information, Arg.Any<MessageBoxResult>(), Arg.Any<bool>());
 
     private void NoMessageShown()
         => _windows.MessageBoxes.DidNotReceiveWithAnyArgs().ShowAsync(default, default!, default!, default, default, default, default);

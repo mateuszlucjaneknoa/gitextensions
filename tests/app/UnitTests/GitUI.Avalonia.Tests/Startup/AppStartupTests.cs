@@ -302,4 +302,36 @@ public sealed class AppStartupTests
         about.FindControl<TextBlock>("label2")!.Text.Should().NotBe("Git Extensions is open source. Get involved!");
         about.Close();
     }
+
+    [AvaloniaTest]
+    public void Start_Exit_in_the_app_should_close_the_main_window()
+    {
+        // GE-012-D4: the app's own wiring (AppStartup: ExitRequested → close), not a test handler.
+        Create().Run(Lifetime());
+        FormBrowse window = _startup!.MainWindow!;
+        window.Show();
+        bool closed = false;
+        window.Closed += (_, _) => closed = true;
+
+        window.FindMenuItem("exitToolStripMenuItem")!.Command!.Execute(null);
+        Pump();
+
+        closed.Should().BeTrue();
+    }
+
+    [AvaloniaTest]
+    public void Help_About_in_the_app_should_open_the_About_box_owned_by_the_main_window()
+    {
+        Create().Run(Lifetime());
+        FormBrowse window = _startup!.MainWindow!;
+        window.Show();
+        Window? opened = null;
+        _startup.Dialogs!.Opened += (_, dialog) => opened = dialog;
+
+        window.FindMenuItem("aboutToolStripMenuItem")!.Command!.Execute(null);
+        Pump();
+
+        opened.Should().BeOfType<FormAbout>().Which.Owner.Should().BeSameAs(window);
+        opened!.Close();
+    }
 }

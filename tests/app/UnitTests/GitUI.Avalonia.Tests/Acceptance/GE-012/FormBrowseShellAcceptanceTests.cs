@@ -16,6 +16,7 @@ using GitUI.Avalonia.Platform;
 using GitUI.Avalonia.Translation;
 using GitUI.AvaloniaTests.Helpers;
 using GitUI.CommandsDialogs;
+using GitUI.UserControls.RevisionGrid;
 using NSubstitute;
 using Size = System.Drawing.Size;
 
@@ -42,7 +43,7 @@ public sealed class FormBrowseShellAcceptanceTests
     // Window commands that act without a message (focus, layout, close the repository; Exit is not wired in BrowseWindows).
     private static readonly HashSet<string> _silentCommands = new(StringComparer.Ordinal)
     {
-        "CloseRepository", "ToggleLeftPanel", FormBrowseHotkeys.Exit, "FocusRevisionGrid", "FocusLeftPanel", "FocusFilter",
+        "CloseRepository", "ToggleLeftPanel", nameof(FormBrowseMenuShortcut.Exit), "FocusRevisionGrid", "FocusLeftPanel", "FocusFilter",
         "FocusCommitInfo", "FocusDiff", "FocusFileTree", "FocusGpgInfo", "FocusNextTab", "FocusPrevTab",
     };
 
@@ -385,37 +386,37 @@ public sealed class FormBrowseShellAcceptanceTests
     private static IEnumerable<TestCaseData> LinuxWindowHotkeys()
         => FormBrowseHotkeys.All.Concat(FormBrowseHotkeys.MenuShortcuts)
             .Where(definition => definition.Resolve(_linux) is not null)
-            .Select(definition => new TestCaseData(definition.Command).SetArgDisplayNames(definition.Command));
+            .Select(definition => new TestCaseData(definition.Command).SetArgDisplayNames(definition.Command.ToString()));
 
     // AC3 (Linux, no double firing): each main-window hotkey runs its command once: one "not ported" message at most,
     // exactly one for a command that is not one of the silent ones; the menu gesture does not run it a second time.
     [AvaloniaTest]
     [TestCaseSource(nameof(LinuxWindowHotkeys))]
-    public void AC3_Linux_EachWindowHotkey_RunsItsCommandOnce(string command)
+    public void AC3_Linux_EachWindowHotkey_RunsItsCommandOnce(Enum command)
     {
         FormBrowse window = _windows.Open(_linux, BrowseWindows.SampleRepository);
         window.RevisionGrid.Focus();
 
         Press(window, FormBrowseHotkeys.Get(command).Resolve(_linux)!);
 
-        MessageCount().Should().Be(_silentCommands.Contains(command) ? 0 : 1);
+        MessageCount().Should().Be(_silentCommands.Contains(command.ToString()) ? 0 : 1);
     }
 
     private static IEnumerable<TestCaseData> LinuxGridHotkeys()
         => RevisionGridHotkeys.All
             .Where(definition => definition.Resolve(_linux) is not null)
-            .Select(definition => new TestCaseData(definition.Command).SetArgDisplayNames(definition.Command));
+            .Select(definition => new TestCaseData(definition.Command).SetArgDisplayNames(definition.Command.ToString()));
 
     // AC3 (Linux): each revision-grid hotkey, with the grid focused, runs exactly once (WinForms routed FormBrowse →
     // RevisionGridControl; a key both define runs FormBrowse's command only).
     [AvaloniaTest]
     [TestCaseSource(nameof(LinuxGridHotkeys))]
-    public void AC3_Linux_EachRevisionGridHotkey_RunsOnceWithTheGridFocused(string command)
+    public void AC3_Linux_EachRevisionGridHotkey_RunsOnceWithTheGridFocused(Enum command)
     {
         FormBrowse window = _windows.Open(_linux, BrowseWindows.SampleRepository);
         window.RevisionGrid.Focus();
 
-        Press(window, RevisionGridHotkeys.Find(command)!.Resolve(_linux)!);
+        Press(window, RevisionGridHotkeys.Find((RevisionGridCommand)command)!.Resolve(_linux)!);
 
         MessageCount().Should().BeLessThanOrEqualTo(1);
         window.IsVisible.Should().BeTrue();
@@ -473,8 +474,8 @@ public sealed class FormBrowseShellAcceptanceTests
 
     private static IEnumerable<TestCaseData> MacOSGridOnlyCommands()
         => FormBrowseHotkeys.All.Where(definition => FormBrowseHotkeys.IsRevisionGridOnly(definition.Command, _macOS))
-            .Concat(RevisionGridHotkeys.All.Where(definition => RevisionGridHotkeys.RevisionGridOnlyOnMacOS.Contains(definition.Command)))
-            .Select(definition => new TestCaseData(definition.Resolve(_macOS)!.ToString()).SetArgDisplayNames(definition.Command));
+            .Concat(RevisionGridHotkeys.All.Where(definition => RevisionGridHotkeys.RevisionGridOnlyOnMacOS.Contains((RevisionGridCommand)definition.Command)))
+            .Select(definition => new TestCaseData(definition.Resolve(_macOS)!.ToString()).SetArgDisplayNames(definition.Command.ToString()));
 
     // AC3 (macOS, D56, the whole class): each grid-only command (⌘↑ push, ⌘↓ pull, ⇧⌘↑, ⇧⌘↓, ⌘X fixup) starts nothing
     // in the filter box or the left panel, and runs once with the revision grid focused.
@@ -503,10 +504,10 @@ public sealed class FormBrowseShellAcceptanceTests
     {
         FormBrowse window = _windows.Open(_macOS, BrowseWindows.SampleRepository);
         window.RevisionGrid.Focus();
-        IEnumerable<string> nativeCommands = window.Hotkeys.HandledByNativeMenu.Append("OpenSettings");
-        List<string> doubled = [];
+        IEnumerable<Enum> nativeCommands = window.Hotkeys.HandledByNativeMenu.Append(FormBrowseCommand.OpenSettings);
+        List<Enum> doubled = [];
 
-        foreach (string command in nativeCommands)
+        foreach (Enum command in nativeCommands)
         {
             _windows.MessageBoxes.ClearReceivedCalls();
             bool dashboard = _windows.ViewModel!.IsDashboard;

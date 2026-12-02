@@ -33,7 +33,7 @@ public sealed class HotkeyDispatcher
     }
 
     /// <summary>Gets or sets the commands the macOS native menu runs; the dispatcher leaves them to it on macOS.</summary>
-    public IReadOnlySet<string> HandledByNativeMenu { get; set; } = new HashSet<string>(StringComparer.Ordinal);
+    public IReadOnlySet<Enum> HandledByNativeMenu { get; set; } = new HashSet<Enum>();
 
     /// <summary>Gets the hotkeys of <paramref name="control"/>.</summary>
     public static HotkeySet? GetHotkeys(Control control) => control.GetValue(HotkeysProperty);

@@ -138,6 +138,21 @@ public static class AppResources
     /// <summary>Resource key <c>GE.Link.Foreground</c> (a brush): link text, at least 4.5:1 on Control (§5.4, R9).</summary>
     public const string LinkForegroundKey = "GE.Link.Foreground";
 
+    /// <summary>Resource key <c>GE.Menu.Separator</c> (a brush): menu separator line (§5.5).</summary>
+    public const string MenuSeparatorKey = "GE.Menu.Separator";
+
+    /// <summary>Resource key <c>GE.Toolbar.HoverBackground</c> (a brush): toolbar item under the pointer (§5.6).</summary>
+    public const string ToolbarHoverBackgroundKey = "GE.Toolbar.HoverBackground";
+
+    /// <summary>Resource key <c>GE.Toolbar.HoverBorder</c> (a brush): toolbar item under the pointer, border.</summary>
+    public const string ToolbarHoverBorderKey = "GE.Toolbar.HoverBorder";
+
+    /// <summary>Resource key <c>GE.Toolbar.PressedBackground</c> (a brush): toolbar item pressed, checked or with its drop-down open.</summary>
+    public const string ToolbarPressedBackgroundKey = "GE.Toolbar.PressedBackground";
+
+    /// <summary>Resource key <c>GE.Toolbar.PressedBorder</c> (a brush): toolbar item pressed, border.</summary>
+    public const string ToolbarPressedBorderKey = "GE.Toolbar.PressedBorder";
+
     /// <summary>Resource key <c>GE.Tab.Background</c> (a brush): tab header (§5.8).</summary>
     public const string TabBackgroundKey = "GE.Tab.Background";
 
@@ -283,6 +298,11 @@ public static class AppResources
         Brush(DialogFooterBackgroundKey, tokens.DialogFooterBackground);
         Brush(DialogFooterDividerKey, tokens.DialogFooterDivider);
 
+        Brush(MenuSeparatorKey, Border(tokens.MenuSeparator));
+        Brush(ToolbarHoverBackgroundKey, tokens.ToolbarHoverBackground);
+        Brush(ToolbarHoverBorderKey, Cue(tokens.ToolbarHoverBorder, tokens.ToolbarHoverBackground));
+        Brush(ToolbarPressedBackgroundKey, tokens.ToolbarPressedBackground);
+        Brush(ToolbarPressedBorderKey, Cue(tokens.ToolbarPressedBorder, tokens.ToolbarPressedBackground));
         Brush(TabBackgroundKey, tokens.TabBackground);
         Brush(TabBackgroundHoverKey, tokens.TabBackgroundHover);
         Brush(TabBackgroundSelectedKey, tokens.TabBackgroundSelected);

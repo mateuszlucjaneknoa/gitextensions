@@ -31,7 +31,22 @@ public readonly record struct PanelLength(double Value, bool IsStar)
 /// <param name="SplitterWidth">The width of the splitter bar.</param>
 /// <param name="Panel1Collapsed">Whether the first side is hidden by default.</param>
 /// <param name="Panel2Collapsed">Whether the second side is hidden by default.</param>
-public sealed record SplitterDefinition(string Name, FixedPanel FixedPanel, int Size, int Distance, int SplitterWidth, bool Panel1Collapsed = false, bool Panel2Collapsed = false);
+/// <param name="Panel1MinSize">The first side's minimum length (WinForms <c>Panel1MinSize</c>, default 25).</param>
+/// <param name="Panel2MinSize">The second side's minimum length (WinForms <c>Panel2MinSize</c>, default 25).</param>
+public sealed record SplitterDefinition(
+    string Name,
+    FixedPanel FixedPanel,
+    int Size,
+    int Distance,
+    int SplitterWidth,
+    bool Panel1Collapsed = false,
+    bool Panel2Collapsed = false,
+    int Panel1MinSize = SplitterDefinition.DefaultMinSize,
+    int Panel2MinSize = SplitterDefinition.DefaultMinSize)
+{
+    /// <summary>The WinForms default of <c>Panel1MinSize</c> and <c>Panel2MinSize</c>.</summary>
+    public const int DefaultMinSize = 25;
+}
 
 /// <summary>The stored state of a splitter; <see langword="null"/> values were never stored.</summary>
 public sealed record SplitterState(int? Size, int? Distance, bool? Panel1Collapsed, bool? Panel2Collapsed)
@@ -80,6 +95,21 @@ public static class SplitterLayout
     /// <summary>Returns whether the second side is hidden: stored, otherwise the default.</summary>
     public static bool IsPanel2Collapsed(SplitterDefinition definition, SplitterState stored)
         => stored.Panel2Collapsed ?? definition.Panel2Collapsed;
+
+    /// <summary>
+    ///  Returns the pixel length of the fixed side once the splitter's actual length (<paramref name="total"/>, splitter
+    ///  included) is known: at least its own minimum, and small enough to leave the other side its minimum (sanity I3).
+    ///  A clamp after the first layout, not a deferred restore.
+    /// </summary>
+    public static double ClampFixedSide(SplitterDefinition definition, double fixedLength, double total)
+    {
+        ArgumentNullException.ThrowIfNull(definition);
+        (int ownMinimum, int otherMinimum) = definition.FixedPanel == FixedPanel.Panel2
+            ? (definition.Panel2MinSize, definition.Panel1MinSize)
+            : (definition.Panel1MinSize, definition.Panel2MinSize);
+        double maximum = total - definition.SplitterWidth - otherMinimum;
+        return Math.Max(ownMinimum, Math.Min(fixedLength, maximum));
+    }
 
     /// <summary>Returns the state to store for the rendered lengths of both sides.</summary>
     public static SplitterState Capture(SplitterDefinition definition, double first, double second, bool panel1Collapsed, bool panel2Collapsed)

@@ -6,6 +6,7 @@ using GitExtensions.Extensibility.Translations;
 using GitExtensions.Extensibility.UI;
 using GitUI.CommandsDialogs.BrowseDialog;
 using GitUI.Services;
+using GitUI.UserControls;
 using GitUI.UserControls.RevisionGrid;
 using ResourceManager;
 
@@ -60,8 +61,14 @@ public sealed partial class FormBrowseViewModel : ObservableObject
     /// <summary>Raised when the user asks to quit (Start → Exit).</summary>
     public event EventHandler? ExitRequested;
 
-    /// <summary>Gets the settings of the frame.</summary>
-    public IBrowseSettings Settings => _settings;
+    /// <summary>The name prefix of the hidden fetch/pull toolbar buttons (WinForms <c>FetchPullToolbarShortcutsPrefix</c>).</summary>
+    public const string PullShortcutPrefix = "pull_shortcut_";
+
+    /// <summary>Gets a value indicating whether the output history panel shows (below the left panel).</summary>
+    public bool IsOutputHistoryVisible => _settings.OutputHistoryPanelVisible;
+
+    /// <summary>Gets the Filters toolbar's shared texts, translated under their own category.</summary>
+    public FilterToolBarTexts FilterTexts { get; } = new();
 
     /// <summary>Gets the Navigate and View menu entries, translated under the revision grid's category.</summary>
     public RevisionGridMenuCommands RevisionGridMenus { get; } = new();
@@ -123,6 +130,27 @@ public sealed partial class FormBrowseViewModel : ObservableObject
         GitPullAction.Rebase => _pullRebase.Text,
         _ => _pullOpenDialog.Text,
     };
+
+    /// <summary>Returns whether the toolbar item <paramref name="key"/> shows: stored, else shown (the fetch/pull buttons hidden).</summary>
+    public bool IsToolbarItemVisible(string key) => _settings.GetToolbarItemVisible(key, IsToolbarItemVisibleByDefault(key));
+
+    /// <summary>Stores whether the toolbar item <paramref name="key"/> shows (the default is not stored).</summary>
+    public void SetToolbarItemVisible(string key, bool visible) => _settings.SetToolbarItemVisible(key, visible, IsToolbarItemVisibleByDefault(key));
+
+    /// <summary>Returns the stored state of the splitter <paramref name="name"/>.</summary>
+    public SplitterState GetSplitter(string name) => _settings.GetSplitter(name);
+
+    /// <summary>Stores the splitters as the window leaves them (on close).</summary>
+    public void SaveSplitters(IReadOnlyDictionary<string, SplitterState> splitters)
+    {
+        ArgumentNullException.ThrowIfNull(splitters);
+        foreach ((string name, SplitterState state) in splitters)
+        {
+            _settings.SetSplitter(name, state);
+        }
+    }
+
+    private static bool IsToolbarItemVisibleByDefault(string key) => !key.StartsWith(PullShortcutPrefix, StringComparison.Ordinal);
 
     /// <summary>Help → About.</summary>
     [RelayCommand]

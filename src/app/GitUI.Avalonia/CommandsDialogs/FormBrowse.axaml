@@ -17,30 +17,23 @@
   -->
   <Window.Styles>
     <Style Selector="ge|ToolStrip">
-      <Setter Property="Margin" Value="0,0,6,0" />
+      <Setter Property="Margin" Value="0,0,3,0" />
       <Setter Property="MinHeight" Value="25" />
+    </Style>
+    <!-- Toolbars and their hosted inputs are not in the Tab order (R7, GE-012-UX6). -->
+    <Style Selector="ge|ToolStrip ComboBox /template/ TextBox#PART_EditableTextBox">
+      <Setter Property="IsTabStop" Value="False" />
+    </Style>
+    <Style Selector="Menu#mainMenuStrip > MenuItem">
+      <Setter Property="IsTabStop" Value="False" />
+    </Style>
+    <Style Selector="ge|ToolStrip > Label">
+      <Setter Property="Padding" Value="2,0" />
     </Style>
     <Style Selector="ge|ToolStrip > Separator">
       <Setter Property="Width" Value="1" />
       <Setter Property="Margin" Value="3,4" />
       <Setter Property="Background" Value="{DynamicResource GE.Sys.ControlDark}" />
-    </Style>
-    <Style Selector=":is(TemplatedControl).tool">
-      <Setter Property="IsTabStop" Value="False" />
-      <Setter Property="Background" Value="Transparent" />
-      <Setter Property="BorderThickness" Value="0" />
-      <Setter Property="Padding" Value="3,2" />
-      <Setter Property="MinWidth" Value="23" />
-      <Setter Property="MinHeight" Value="22" />
-      <Setter Property="VerticalAlignment" Value="Center" />
-    </Style>
-    <Style Selector=":is(TemplatedControl).tool Image">
-      <Setter Property="Width" Value="16" />
-      <Setter Property="Height" Value="16" />
-    </Style>
-    <Style Selector=":is(TemplatedControl).tool StackPanel">
-      <Setter Property="Orientation" Value="Horizontal" />
-      <Setter Property="Spacing" Value="3" />
     </Style>
     <Style Selector="TextBlock.placeholder">
       <Setter Property="Foreground" Value="{DynamicResource GE.Sys.GrayText}" />
@@ -262,7 +255,7 @@
           </SplitButton.Flyout>
         </SplitButton>
         <Label x:Name="toolStripLabel1" Content="_Branches:" ToolTip.Tip="Branch filter" Target="{Binding #tscboBranchFilter}" VerticalAlignment="Center" />
-        <ComboBox x:Name="tscboBranchFilter" IsEditable="True" Width="150" VerticalAlignment="Center" />
+        <ComboBox x:Name="tscboBranchFilter" IsEditable="True" Width="100" VerticalAlignment="Center" />
         <DropDownButton x:Name="tsddbtnBranchFilter" Classes="tool">
           <StackPanel><Image Source="avares://GitUI.Avalonia/Resources/Icons/EditFilter.png" /><TextBlock Text="Branch type" IsVisible="False" /></StackPanel>
           <DropDownButton.Flyout>
@@ -275,7 +268,7 @@
         </DropDownButton>
         <Separator />
         <Label x:Name="tslblRevisionFilter" Content="_Filter:" ToolTip.Tip="Text filter" Target="{Binding #tstxtRevisionFilter}" VerticalAlignment="Center" />
-        <ComboBox x:Name="tstxtRevisionFilter" IsEditable="True" Width="150" VerticalAlignment="Center" />
+        <ComboBox x:Name="tstxtRevisionFilter" IsEditable="True" Width="100" VerticalAlignment="Center" />
         <DropDownButton x:Name="tsddbtnRevisionFilter" Classes="tool">
           <StackPanel><Image Source="avares://GitUI.Avalonia/Resources/Icons/EditFilter.png" /><TextBlock Text="Filter type" IsVisible="False" /></StackPanel>
           <DropDownButton.Flyout>
@@ -294,7 +287,8 @@
       <ge:ToolStrip x:Name="ToolStripScripts" Text="Scripts" />
     </WrapPanel>
 
-    <Panel>
+    <!-- WinForms toolPanel.ContentPanel.Padding = 6 (GE-012-UX9). -->
+    <Panel Margin="6">
       <!-- No repository (and no view model yet): the Dashboard (L1). -->
       <Border x:Name="dashboardPlaceholder" IsVisible="{Binding IsDashboard, FallbackValue=True}" Background="{DynamicResource GE.Sys.Window}" />
 

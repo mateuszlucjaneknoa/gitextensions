@@ -3,7 +3,7 @@
 namespace GitUI.Avalonia.Theming;
 
 /// <summary>
-///  Per-state colours of the primitives from the design sheets (<c>.scrum/design/tokens.css</c>, §3.1, §5.1–§5.4, §5.8):
+///  Per-state colours of the primitives from the design sheets (<c>.scrum/design/tokens.css</c>, §3.1, §5.1–§5.8):
 ///  WinForms' stock rendering of buttons, inputs, check boxes and the dialog footer, in light and dark.
 /// </summary>
 internal sealed record ControlTokens(
@@ -28,6 +28,11 @@ internal sealed record ControlTokens(
     DrawingColor DialogFooterBackground,
     DrawingColor DialogFooterDivider,
     DrawingColor Link,
+    DrawingColor MenuSeparator,
+    DrawingColor ToolbarHoverBackground,
+    DrawingColor ToolbarHoverBorder,
+    DrawingColor ToolbarPressedBackground,
+    DrawingColor ToolbarPressedBorder,
     DrawingColor TabBackground,
     DrawingColor TabBackgroundHover,
     DrawingColor TabBackgroundSelected,
@@ -56,6 +61,11 @@ internal sealed record ControlTokens(
         DialogFooterBackground: Hex(0xe6e6e6),
         DialogFooterDivider: Hex(0xdadada),
         Link: Hex(0x0000ff),
+        MenuSeparator: Hex(0xd7d7d7),
+        ToolbarHoverBackground: Hex(0xe5f3ff),
+        ToolbarHoverBorder: Hex(0xcce8ff),
+        ToolbarPressedBackground: Hex(0xcce8ff),
+        ToolbarPressedBorder: Hex(0x99d1ff),
         TabBackground: Hex(0xf0f0f0),
         TabBackgroundHover: Hex(0xd8eaf9),
         TabBackgroundSelected: Hex(0xffffff),
@@ -84,6 +94,11 @@ internal sealed record ControlTokens(
         DialogFooterBackground: Hex(0x252525),
         DialogFooterDivider: Hex(0x373737),
         Link: Hex(0x6b9bff),
+        MenuSeparator: Hex(0x464646),
+        ToolbarHoverBackground: Hex(0x454545),
+        ToolbarHoverBorder: Hex(0x5a5a5a),
+        ToolbarPressedBackground: Hex(0x5a5a5a),
+        ToolbarPressedBorder: Hex(0x6a6a6a),
         TabBackground: Hex(0x202020),
         TabBackgroundHover: Hex(0x2e2e2e),
         TabBackgroundSelected: Hex(0x323232),

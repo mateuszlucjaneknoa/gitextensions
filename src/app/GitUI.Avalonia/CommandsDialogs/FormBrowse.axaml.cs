@@ -1,6 +1,7 @@
 ﻿using System.ComponentModel;
 using System.Reflection;
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Data;
@@ -15,6 +16,7 @@ using CommunityToolkit.Mvvm.Input;
 using GitCommands;
 using GitExtensions.Extensibility.Git;
 using GitExtensions.Extensibility.Translations;
+using GitExtensions.Extensibility.Translations.Xliff;
 using GitUI.Avalonia.Controls;
 using GitUI.Avalonia.Hotkey;
 using GitUI.Avalonia.Menus;
@@ -22,6 +24,7 @@ using GitUI.Avalonia.Platform;
 using GitUI.Avalonia.Translation;
 using GitUI.CommandsDialogs;
 using GitUI.CommandsDialogs.BrowseDialog;
+using GitUI.UserControls;
 using GitUI.UserControls.RevisionGrid;
 
 namespace GitUI.Avalonia.CommandsDialogs;
@@ -41,7 +44,7 @@ public partial class FormBrowse : Window
     public const string PlaceholderFormat = "{0}: not ported yet";
 
     /// <summary>The name prefix of the hidden fetch/pull buttons (WinForms <c>FetchPullToolbarShortcutsPrefix</c>).</summary>
-    public const string PullShortcutPrefix = "pull_shortcut_";
+    public const string PullShortcutPrefix = FormBrowseViewModel.PullShortcutPrefix;
 
     /// <summary>The menu items that move to the macOS app menu (§7.2, D47).</summary>
     public static readonly IReadOnlySet<string> MovedToAppMenu = new HashSet<string>(StringComparer.Ordinal)
@@ -56,21 +59,33 @@ public partial class FormBrowse : Window
     private const int CommitInfoSideWidth = 507;
     private const int SplitterWidth = 6;
 
-    private static readonly SplitterDefinition _mainSplitter = new(FormBrowseViewModel.MainSplitterName, FixedPanel.Panel1, Size: 923, Distance: 260, SplitterWidth);
-    private static readonly SplitterDefinition _leftSplitter = new("LeftSplitContainer", FixedPanel.Panel2, Size: 480, Distance: 388, SplitterWidth: 7, Panel2Collapsed: true);
-    private static readonly SplitterDefinition _rightSplitter = new("RightSplitContainer", FixedPanel.None, Size: 502, Distance: 209, SplitterWidth);
+    // How close to the working area a window's size must be to count as maximised (sanity I7).
+    private const int MaximisedTolerance = 16;
+    private const double MaximisedHeightShare = 0.85;
+
+    private static readonly SplitterDefinition _mainSplitter = new(FormBrowseViewModel.MainSplitterName, FixedPanel.Panel1, Size: 923, Distance: 260, SplitterWidth, Panel1MinSize: 192);
+    private static readonly SplitterDefinition _leftSplitter = new("LeftSplitContainer", FixedPanel.Panel2, Size: 480, Distance: 388, SplitterWidth: 7, Panel2Collapsed: true, Panel2MinSize: 0);
+    private static readonly SplitterDefinition _rightSplitter = new("RightSplitContainer", FixedPanel.None, Size: 502, Distance: 209, SplitterWidth, Panel2MinSize: 0);
     private static readonly SplitterDefinition _revisionsRightSplitter = new("RevisionsSplitContainer", FixedPanel.Panel2, Size: 650, Distance: 650 - SplitterWidth - CommitInfoSideWidth, SplitterWidth);
     private static readonly SplitterDefinition _revisionsLeftSplitter = new("RevisionsSplitContainer", FixedPanel.Panel1, Size: 650, Distance: CommitInfoSideWidth, SplitterWidth);
 
     // The six hidden fetch/pull buttons WinForms inserts before Pull (InsertFetchPullShortcuts), with their hotkeys.
-    private static readonly (string MenuItem, string? Hotkey)[] _pullShortcuts =
+    private static readonly (string MenuItem, FormBrowseCommand? Hotkey)[] _pullShortcuts =
     [
-        ("fetchToolStripMenuItem", "QuickFetch"),
+        ("fetchToolStripMenuItem", FormBrowseCommand.QuickFetch),
         ("fetchAllToolStripMenuItem", null),
         ("fetchPruneAllToolStripMenuItem", null),
-        ("mergeToolStripMenuItem", "QuickPull"),
+        ("mergeToolStripMenuItem", FormBrowseCommand.QuickPull),
         ("rebaseToolStripMenuItem1", null),
-        ("pullToolStripMenuItem1", "PullOrFetch"),
+        ("pullToolStripMenuItem1", FormBrowseCommand.PullOrFetch),
+    ];
+
+    // The hotkeys that work on the Dashboard: those of the menus it shows (Start, Dashboard, Tools, Help), as WinForms
+    // hid the repository menus and the toolbars there (GE-012-D1).
+    private static readonly HashSet<Enum> _dashboardCommands =
+    [
+        FormBrowseCommand.OpenRepo, FormBrowseCommand.GitBash, FormBrowseCommand.GitGui, FormBrowseCommand.GitGitK, FormBrowseCommand.OpenSettings,
+        FormBrowseMenuShortcut.Exit, FormBrowseMenuShortcut.GitCommandLog, FormBrowseMenuShortcut.Refresh,
     ];
 
     // Icons of the menu items, from the WinForms Designer (Images.resx names resolved to files).
@@ -169,6 +184,7 @@ public partial class FormBrowse : Window
     private string? _defaultTitle;
     private WindowPositionStore? _positionStore;
     private System.Drawing.Rectangle? _normalBounds;
+    private System.Drawing.Rectangle? _previousNormalBounds;
 
     /// <summary>Initializes a new instance of the <see cref="FormBrowse"/> class.</summary>
     public FormBrowse()
@@ -181,6 +197,7 @@ public partial class FormBrowse : Window
     {
         ArgumentNullException.ThrowIfNull(environment);
         _environment = environment;
+        GestureText.InstallForMenus(environment);
         InitializeComponent();
 
         // macOS: the menu is the global menu bar (D21); see ExportMacOSMenu.
@@ -227,6 +244,7 @@ public partial class FormBrowse : Window
         ArgumentNullException.ThrowIfNull(localizer);
         localizer.Translate(view, viewModel);
         localizer.TranslateItems(RevisionGridMenuCommands.Category, viewModel.RevisionGridMenus.TranslatableItems());
+        localizer.TranslateItems(FilterToolBarTexts.Category, TranslationUtil.GetObjFields(viewModel.FilterTexts, objName: null));
     }
 
     /// <summary>Restores the stored position, size and state (J1, J2); <paramref name="store"/> also receives them on close.</summary>
@@ -272,9 +290,9 @@ public partial class FormBrowse : Window
             return states;
         }
 
-        IBrowseSettings settings = _viewModel.Settings;
+        FormBrowseViewModel viewModel = _viewModel;
         states[_mainSplitter.Name] = Capture(_mainSplitter, MainSplitContainer.ColumnDefinitions, !_viewModel.IsLeftPanelVisible, panel2Collapsed: false);
-        states[_leftSplitter.Name] = Capture(_leftSplitter, LeftSplitContainer.RowDefinitions, panel1Collapsed: false, !settings.OutputHistoryPanelVisible);
+        states[_leftSplitter.Name] = Capture(_leftSplitter, LeftSplitContainer.RowDefinitions, panel1Collapsed: false, !viewModel.IsOutputHistoryVisible);
         states[_rightSplitter.Name] = Capture(_rightSplitter, RightSplitContainer.RowDefinitions, panel1Collapsed: false, !_viewModel.ShowSplitViewLayout);
         if (!_viewModel.IsCommitInfoBelow)
         {
@@ -289,7 +307,7 @@ public partial class FormBrowse : Window
             double first = Actual(definitions[0]);
             double second = Actual(definitions[2]);
             return panel1Collapsed || panel2Collapsed || first <= 0 || second <= 0
-                ? Last(definition.Name, settings) with { Panel1Collapsed = panel1Collapsed, Panel2Collapsed = panel2Collapsed }
+                ? Last(definition.Name, viewModel) with { Panel1Collapsed = panel1Collapsed, Panel2Collapsed = panel2Collapsed }
                 : SplitterLayout.Capture(definition, first, second, panel1Collapsed, panel2Collapsed);
         }
 
@@ -312,6 +330,47 @@ public partial class FormBrowse : Window
     }
 
     /// <inheritdoc/>
+    protected override void OnKeyDown(KeyEventArgs e)
+    {
+        base.OnKeyDown(e);
+
+        // F10 focuses the menu bar on Linux and Windows (R7, GE-012-UX7); macOS has no in-window menu bar.
+        if (!e.Handled && e.Key == Key.F10 && e.KeyModifiers == KeyModifiers.None && mainMenuStrip.IsVisible)
+        {
+            mainMenuStrip.Open();
+            e.Handled = true;
+        }
+    }
+
+    /// <inheritdoc/>
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    {
+        base.OnPropertyChanged(change);
+
+        // A window manager may report the maximised size before the state change (X11): that size is not the normal one
+        // (sanity I7), so the bounds from before it stay.
+        if (change.Property == WindowStateProperty && WindowState == WindowState.Maximized
+            && _previousNormalBounds is { } previous && _normalBounds is { } remembered && FillsTheScreen(remembered))
+        {
+            _normalBounds = previous;
+        }
+    }
+
+    /// <inheritdoc/>
+    protected override void OnOpened(EventArgs e)
+    {
+        base.OnOpened(e);
+        UpdateLayout();
+        ClampSplitters();
+
+        // The revision grid has the focus on open, as in WinForms (G2).
+        if (_viewModel?.HasRepository == true)
+        {
+            RevisionGrid.Focus();
+        }
+    }
+
+    /// <inheritdoc/>
     protected override void OnClosing(WindowClosingEventArgs e)
     {
         base.OnClosing(e);
@@ -320,10 +379,7 @@ public partial class FormBrowse : Window
             return;
         }
 
-        foreach ((string name, SplitterState state) in CaptureSplitters())
-        {
-            _viewModel.Settings.SetSplitter(name, state);
-        }
+        _viewModel.SaveSplitters(CaptureSplitters());
 
         if (_positionStore is not null && _normalBounds is { } bounds)
         {
@@ -403,7 +459,16 @@ public partial class FormBrowse : Window
 
     private void BindMenus(FormBrowseViewModel viewModel)
     {
+        // The Dashboard shows Start, Dashboard, Tools and Help and no toolbars (WinForms InternalInitialize/ShowDashboard).
         dashboardToolStripMenuItem.Bind(IsVisibleProperty, new Binding(nameof(FormBrowseViewModel.IsDashboard)));
+        repositoryToolStripMenuItem.Bind(IsVisibleProperty, new Binding(nameof(FormBrowseViewModel.HasRepository)));
+        commandsToolStripMenuItem.Bind(IsVisibleProperty, new Binding(nameof(FormBrowseViewModel.HasRepository)));
+        pluginsToolStripMenuItem.Bind(IsVisibleProperty, new Binding(nameof(FormBrowseViewModel.HasRepository)));
+        toolPanel.Bind(IsVisibleProperty, new Binding(nameof(FormBrowseViewModel.HasRepository)));
+
+        // The recent and favourite lists are filled at run time; their Designer placeholders "..." do nothing (GE-012-D3).
+        toolStripMenuItem2.IsEnabled = false;
+        toolStripMenuItem4.IsEnabled = false;
         navigateToolStripMenuItem.Bind(IsVisibleProperty, new Binding(nameof(FormBrowseViewModel.HasRepository)));
         viewToolStripMenuItem.Bind(IsVisibleProperty, new Binding(nameof(FormBrowseViewModel.HasRepository)));
         _repositoryHostsToolStripMenuItem.Bind(IsVisibleProperty, new Binding(nameof(FormBrowseViewModel.HasRepositoryHost)));
@@ -430,7 +495,7 @@ public partial class FormBrowse : Window
         viewToolStripMenuItem.Items.Insert(index, new Separator());
 
         // Gestures shown by the menu bar; the dispatcher runs them (or the macOS native menu, S5).
-        foreach ((string name, string command) in FormBrowseHotkeys.MenuItemCommands)
+        foreach ((string name, Enum command) in FormBrowseHotkeys.MenuItemCommands)
         {
             if (FindMenuItem(name) is { } menuItem)
             {
@@ -452,7 +517,7 @@ public partial class FormBrowse : Window
                 Tag = item.Name,
                 IsEnabled = item.Kind != MenuCommandKind.Header,
                 ToggleType = item.IsCheckable ? MenuItemToggleType.CheckBox : MenuItemToggleType.None,
-                InputGesture = item.Hotkey is null ? null : RevisionGridHotkeys.Find(item.Hotkey)?.Resolve(_environment),
+                InputGesture = item.Hotkey is { } hotkey ? RevisionGridHotkeys.Find(hotkey)?.Resolve(_environment) : null,
             };
             menuItem.SetValue(global::Avalonia.Automation.AutomationProperties.AutomationIdProperty, item.Name);
             if (item.ToolTipText is { } tip)
@@ -478,7 +543,7 @@ public partial class FormBrowse : Window
     {
         // The hidden fetch/pull buttons, created after translation from the translated menu items (as WinForms did).
         int pullIndex = ToolStripMain.Children.IndexOf(toolStripButtonPull);
-        foreach ((string menuItemName, string? hotkey) in _pullShortcuts)
+        foreach ((string menuItemName, FormBrowseCommand? hotkey) in _pullShortcuts)
         {
             MenuItem source = FindMenuItem(menuItemName)!;
             string text = PlainText(source.Header);
@@ -491,7 +556,7 @@ public partial class FormBrowse : Window
             };
             button.SetValue(global::Avalonia.Automation.AutomationProperties.AutomationIdProperty, PullShortcutPrefix + menuItemName);
             _baseToolTips[button] = text;
-            ToolTip.SetTip(button, GestureText.WithShortcut(text, hotkey is null ? null : FormBrowseHotkeys.Get(hotkey).Resolve(_environment), _environment));
+            ToolTip.SetTip(button, GestureText.WithShortcut(text, hotkey is { } command ? FormBrowseHotkeys.Get(command).Resolve(_environment) : null, _environment));
             ToolStripMain.Children.Insert(pullIndex++, button);
             _pullShortcutButtons.Add(button);
         }
@@ -508,14 +573,25 @@ public partial class FormBrowse : Window
             }
         }
 
-        SetToolTip(toggleLeftPanel, "ToggleLeftPanel");
-        SetToolTip(toolStripButtonCommit, "Commit");
-        SetToolTip(EditSettings, "OpenSettings");
-        SetToolTip(branchSelect, "CheckoutBranch");
-        SetToolTip(toolStripFileExplorer, FormBrowseHotkeys.FileExplorer);
-        SetToolTip(RefreshButton, FormBrowseHotkeys.Refresh);
-        SetToolTip(userShell, "GitBash");
+        SetToolTip(toggleLeftPanel, FormBrowseCommand.ToggleLeftPanel);
+        SetToolTip(toolStripButtonCommit, FormBrowseCommand.Commit);
+        SetToolTip(EditSettings, FormBrowseCommand.OpenSettings);
+        SetToolTip(branchSelect, FormBrowseCommand.CheckoutBranch);
+        SetToolTip(toolStripFileExplorer, FormBrowseMenuShortcut.FileExplorer);
+        SetToolTip(RefreshButton, FormBrowseMenuShortcut.Refresh);
+        SetToolTip(userShell, FormBrowseCommand.GitBash);
         SetToolTip(toolStripButtonPush, command: null);
+
+        // Set in code by WinForms FilterToolBar (RefreshRevisionGridShortcutKeys, RefreshBrowseDialogShortcutKeys,
+        // GE-012-UX3); the first-parent tooltip shows the "current branch only" key, as WinForms does.
+        _baseToolTips[tsbShowReflog] = viewModel.FilterTexts.ShowReflogTooltip;
+        _baseToolTips[tsmiShowOnlyFirstParent] = viewModel.FilterTexts.ShowOnlyFirstParent;
+        ToolTip.SetTip(tsbShowReflog, GestureText.WithShortcut(viewModel.FilterTexts.ShowReflogTooltip, RevisionGridHotkeys.Find(RevisionGridCommand.ShowReflogReferences)?.Resolve(_environment), _environment));
+        ToolTip.SetTip(tsmiShowOnlyFirstParent, GestureText.WithShortcut(viewModel.FilterTexts.ShowOnlyFirstParent, RevisionGridHotkeys.Find(RevisionGridCommand.ShowCurrentBranchOnly)?.Resolve(_environment), _environment));
+        SetToolTip(tslblRevisionFilter, FormBrowseCommand.FocusFilter);
+        tsmiShowBranchesAll.InputGesture = RevisionGridHotkeys.Find(RevisionGridCommand.ShowAllBranches)?.Resolve(_environment);
+        tsmiShowBranchesCurrent.InputGesture = RevisionGridHotkeys.Find(RevisionGridCommand.ShowCurrentBranchOnly)?.Resolve(_environment);
+        tsmiShowBranchesFiltered.InputGesture = RevisionGridHotkeys.Find(RevisionGridCommand.ShowFilteredBranches)?.Resolve(_environment);
         SetToolTip(tsddbtnBranchFilter, command: null);
         SetToolTip(tsddbtnRevisionFilter, command: null);
 
@@ -526,12 +602,15 @@ public partial class FormBrowse : Window
             {
                 if (ToolbarKey(item) is { } key)
                 {
-                    item.IsVisible = viewModel.Settings.GetToolbarItemVisible(key, IsVisibleByDefault(key));
+                    item.IsVisible = viewModel.IsToolbarItemVisible(key);
                 }
             }
 
             AdaptSeparators(toolStrip);
         }
+
+        workingDirText.Text = viewModel.Repository is { } repository ? Path.GetFileName(repository.WorkingDirectory) : string.Empty;
+        SetAccessibleNames();
 
         // Pull's "Set default Pull button action" submenu (FillNextPullActionAsDefaultToolStripMenuItems).
         foreach ((string menuItemName, GitPullAction action) in _pullActions)
@@ -557,14 +636,42 @@ public partial class FormBrowse : Window
         ContextMenu contextMenu = new();
         FillToolbarsMenu(contextMenu.Items, viewModel);
         toolPanel.ContextMenu = contextMenu;
-        workingDirText.Text = viewModel.Repository is { } repository ? Path.GetFileName(repository.WorkingDirectory) : string.Empty;
 
-        void SetToolTip(Control control, string? command)
+        void SetToolTip(Control control, Enum? command)
         {
             string text = _baseToolTips.GetValueOrDefault(control) ?? string.Empty;
             ToolTip.SetTip(control, GestureText.WithShortcut(text, command is null ? null : FormBrowseHotkeys.Get(command).Resolve(_environment), _environment));
         }
     }
+
+    // R1: every toolbar item is named by its WinForms text or tooltip without the shortcut; R3: an input by its label
+    // without the access key and colon (GE-012-UX2).
+    private void SetAccessibleNames()
+    {
+        foreach (ToolStrip toolStrip in ToolStrips())
+        {
+            foreach (Control item in toolStrip.Children)
+            {
+                if (item is not (Separator or Label or ComboBox) && string.IsNullOrEmpty(AutomationProperties.GetName(item))
+                    && (_baseToolTips.GetValueOrDefault(item) is { Length: > 0 } tip ? tip : TextOf(item)) is { Length: > 0 } name)
+                {
+                    AutomationProperties.SetName(item, name);
+                }
+            }
+        }
+
+        foreach (Label label in new[] { toolStripLabel1, tslblRevisionFilter })
+        {
+            if (label.Target is Control input && label.Content is string text)
+            {
+                AutomationProperties.SetName(input, PlainText(text).TrimEnd(':'));
+            }
+        }
+    }
+
+    // The text of an image-and-text item (the working folder: the repository's name).
+    private static string? TextOf(Control item)
+        => item is ContentControl { Content: Panel panel } && panel.Children.OfType<TextBlock>().FirstOrDefault() is { Text: { Length: > 0 } text } ? PlainText(text) : null;
 
     private void FillToolbarsMenu(ItemCollection items, FormBrowseViewModel viewModel)
     {
@@ -577,13 +684,7 @@ public partial class FormBrowse : Window
                 ToggleType = MenuItemToggleType.CheckBox,
                 IsChecked = toolStrip.IsVisible,
             };
-            toolbarItem.Click += (_, e) =>
-            {
-                if (e.Source == toolbarItem)
-                {
-                    toolStrip.IsVisible = !toolStrip.IsVisible;
-                }
-            };
+            toolbarItem.Command = new RelayCommand(() => toolStrip.IsVisible = !toolStrip.IsVisible);
             toolStrip.PropertyChanged += (_, e) =>
             {
                 if (e.Property == IsVisibleProperty)
@@ -609,16 +710,18 @@ public partial class FormBrowse : Window
                     StaysOpenOnClick = true,
                     Icon = ImageOf(item) is { } image ? new Image { Source = image, Width = IconSize, Height = IconSize } : null,
                 };
-                itemToggle.Click += (_, _) =>
+
+                // Behaviour through Command, never Click: the macOS global menu runs only commands (sanity I4).
+                itemToggle.Command = new RelayCommand(() =>
                 {
                     item.IsVisible = !item.IsVisible;
                     if (ToolbarKey(item) is { } key)
                     {
-                        viewModel.Settings.SetToolbarItemVisible(key, item.IsVisible, IsVisibleByDefault(key));
+                        viewModel.SetToolbarItemVisible(key, item.IsVisible);
                     }
 
                     AdaptSeparators(toolStrip);
-                };
+                });
                 item.PropertyChanged += (_, e) =>
                 {
                     if (e.Property == IsVisibleProperty)
@@ -634,8 +737,6 @@ public partial class FormBrowse : Window
     }
 
     private IEnumerable<ToolStrip> ToolStrips() => [ToolStripMain, ToolStripFilters, ToolStripScripts];
-
-    private static bool IsVisibleByDefault(string key) => !key.StartsWith(PullShortcutPrefix, StringComparison.Ordinal);
 
     private static string? ToolbarKey(Control item) => item.Tag as string ?? (string.IsNullOrEmpty(item.Name) ? null : item.Name);
 
@@ -710,7 +811,7 @@ public partial class FormBrowse : Window
         string menuItemName = _pullActions.FirstOrDefault(pull => pull.Action == action).MenuItem ?? "pullToolStripMenuItem1";
         toolStripButtonPullImage.Source = new Bitmap(AssetLoader.Open(new Uri(string.Format(IconUriFormat, _menuIcons[menuItemName]))));
         _baseToolTips[toolStripButtonPull] = _viewModel.PullToolTip;
-        ToolTip.SetTip(toolStripButtonPull, GestureText.WithShortcut(_viewModel.PullToolTip, FormBrowseHotkeys.Get("QuickPullOrFetch").Resolve(_environment), _environment));
+        ToolTip.SetTip(toolStripButtonPull, GestureText.WithShortcut(_viewModel.PullToolTip, FormBrowseHotkeys.Get(FormBrowseCommand.QuickPullOrFetch).Resolve(_environment), _environment));
         foreach (MenuItem item in setDefaultPullButtonActionToolStripMenuItem.Items.OfType<MenuItem>())
         {
             item.IsChecked = item.Tag is GitPullAction itemAction && itemAction == action;
@@ -719,72 +820,82 @@ public partial class FormBrowse : Window
 
     private void SetUpHotkeys(FormBrowseViewModel viewModel)
     {
-        // The window: the main window's commands and menu shortcuts, then the revision grid's (WinForms routed the form's
-        // ProcessHotkey to RevisionGridControl after its own). Commands of the grid on macOS (D56) are the grid's only.
+        // The window, wherever the focus is (WinForms FormBrowse.ProcessHotkey): its own commands and menu shortcuts, then
+        // the revision grid's whose gesture is not a text-editing key (sanity I2). The D56 commands are the grid's on macOS.
         IEnumerable<HotkeyDefinition> windowCommands = FormBrowseHotkeys.All.Concat(FormBrowseHotkeys.MenuShortcuts)
             .Where(definition => !FormBrowseHotkeys.IsRevisionGridOnly(definition.Command, _environment))
-            .Where(definition => !(_environment.IsMacOS && definition.Command == FormBrowseHotkeys.Exit));
+            .Where(definition => !(_environment.IsMacOS && definition.Command.Equals(FormBrowseMenuShortcut.Exit)));
         HotkeySet window = HotkeySet.Create(windowCommands, _environment, command => RunWindowCommand(viewModel, command));
-        HotkeySet grid = HotkeySet.Create(
-            RevisionGridHotkeys.All.Where(definition => !(_environment.IsMacOS && RevisionGridHotkeys.RevisionGridOnlyOnMacOS.Contains(definition.Command))),
+        HashSet<KeyGesture> windowGestures = [.. window.Bindings.Select(binding => binding.Gesture)];
+        HotkeySet gridWide = HotkeySet.Create(
+            RevisionGridHotkeys.All.Where(definition => RevisionGridHotkeys.IsWindowWide(definition, _environment)),
             _environment,
-            command => RunGridCommand(viewModel, command));
-        HotkeyDispatcher.SetHotkeys(this, new HotkeySet(window.Bindings.Concat(grid.Bindings)));
+            command => RunGridCommand(viewModel, command),
+            definition => !windowGestures.Contains(definition.Resolve(_environment)!));
+        HotkeyDispatcher.SetHotkeys(this, new HotkeySet(window.Bindings.Concat(gridWide.Bindings)));
 
+        // The revision grid: every grid command (a key the window's own commands take stays theirs, as WinForms ran the
+        // form's first), and on macOS the main window's D56 commands.
         HotkeySet gridOnly = HotkeySet.Create(
             FormBrowseHotkeys.All.Where(definition => FormBrowseHotkeys.IsRevisionGridOnly(definition.Command, _environment)),
             _environment,
             command => RunWindowCommand(viewModel, command));
-        HotkeySet gridOnlyOwn = HotkeySet.Create(
-            RevisionGridHotkeys.All.Where(definition => _environment.IsMacOS && RevisionGridHotkeys.RevisionGridOnlyOnMacOS.Contains(definition.Command)),
+        HotkeySet grid = HotkeySet.Create(
+            RevisionGridHotkeys.All,
             _environment,
-            command => RunGridCommand(viewModel, command));
-        HotkeyDispatcher.SetHotkeys(RevisionGrid, new HotkeySet(gridOnly.Bindings.Concat(gridOnlyOwn.Bindings)));
+            command => RunGridCommand(viewModel, command),
+            definition => !windowGestures.Contains(definition.Resolve(_environment)!));
+        HotkeyDispatcher.SetHotkeys(RevisionGrid, new HotkeySet(gridOnly.Bindings.Concat(grid.Bindings)));
     }
 
-    private bool RunWindowCommand(FormBrowseViewModel viewModel, string command)
+    private bool RunWindowCommand(FormBrowseViewModel viewModel, Enum command)
     {
+        if (viewModel.IsDashboard && !_dashboardCommands.Contains(command))
+        {
+            return false;
+        }
+
         switch (command)
         {
-            case "CloseRepository":
+            case FormBrowseCommand.CloseRepository:
                 viewModel.CloseRepositoryCommand.Execute(null);
                 break;
-            case "ToggleLeftPanel":
+            case FormBrowseCommand.ToggleLeftPanel:
                 viewModel.ToggleLeftPanelCommand.Execute(null);
                 break;
-            case FormBrowseHotkeys.Exit:
+            case FormBrowseMenuShortcut.Exit:
                 viewModel.ExitCommand.Execute(null);
                 break;
-            case "FocusRevisionGrid":
+            case FormBrowseCommand.FocusRevisionGrid:
                 RevisionGrid.Focus(NavigationMethod.Tab);
                 break;
-            case "FocusLeftPanel":
+            case FormBrowseCommand.FocusLeftPanel:
                 repoObjectsTree.Focus(NavigationMethod.Tab);
                 break;
-            case "FocusFilter":
+            case FormBrowseCommand.FocusFilter:
                 tstxtRevisionFilter.Focus(NavigationMethod.Tab);
                 break;
-            case "FocusCommitInfo":
+            case FormBrowseCommand.FocusCommitInfo:
                 CommitInfoTabControl.SelectedItem = CommitInfoTabPage;
                 break;
-            case "FocusDiff":
+            case FormBrowseCommand.FocusDiff:
                 CommitInfoTabControl.SelectedItem = DiffTabPage;
                 break;
-            case "FocusFileTree":
+            case FormBrowseCommand.FocusFileTree:
                 CommitInfoTabControl.SelectedItem = TreeTabPage;
                 break;
-            case "FocusGpgInfo":
+            case FormBrowseCommand.FocusGpgInfo:
                 CommitInfoTabControl.SelectedItem = GpgInfoTabPage;
                 break;
-            case "FocusNextTab":
+            case FormBrowseCommand.FocusNextTab:
                 SelectTab(+1);
                 break;
-            case "FocusPrevTab":
+            case FormBrowseCommand.FocusPrevTab:
                 SelectTab(-1);
                 break;
             default:
-                string? menuItemName = FormBrowseHotkeys.MenuItemCommands.FirstOrDefault(pair => pair.Value == command).Key;
-                string text = menuItemName is not null && FindMenuItem(menuItemName) is { } item ? PlainText(item.Header) : command;
+                string? menuItemName = FormBrowseHotkeys.MenuItemCommands.FirstOrDefault(pair => pair.Value.Equals(command)).Key;
+                string text = menuItemName is not null && FindMenuItem(menuItemName) is { } item ? PlainText(item.Header) : command.ToString();
                 viewModel.NotPortedCommand.Execute(text);
                 break;
         }
@@ -792,10 +903,15 @@ public partial class FormBrowse : Window
         return true;
     }
 
-    private bool RunGridCommand(FormBrowseViewModel viewModel, string command)
+    private bool RunGridCommand(FormBrowseViewModel viewModel, Enum command)
     {
-        MenuCommandItem? item = viewModel.RevisionGridMenus.Navigate.Concat(viewModel.RevisionGridMenus.View).FirstOrDefault(entry => entry.Hotkey == command);
-        viewModel.NotPortedCommand.Execute(item is null ? command : AccessKeyText.StripWinForms(item.Text));
+        if (viewModel.IsDashboard)
+        {
+            return false;
+        }
+
+        MenuCommandItem? item = viewModel.RevisionGridMenus.Navigate.Concat(viewModel.RevisionGridMenus.View).FirstOrDefault(entry => entry.Hotkey is { } hotkey && hotkey.Equals(command));
+        viewModel.NotPortedCommand.Execute(item is null ? command.ToString() : AccessKeyText.StripWinForms(item.Text));
         return true;
     }
 
@@ -819,7 +935,7 @@ public partial class FormBrowse : Window
             .Distinct();
         foreach (MenuItem item in menuItems)
         {
-            if (item.Command is null && item.Items.Count == 0 && !string.IsNullOrEmpty(item.Name) && item.Name != toolbarsMenuItem.Name)
+            if (item.Command is null && item.IsEnabled && item.Items.Count == 0 && !string.IsNullOrEmpty(item.Name) && item.Name != toolbarsMenuItem.Name)
             {
                 item.Command = new RelayCommand(() => viewModel.NotPortedCommand.Execute(PlainText(item.Header)));
             }
@@ -841,8 +957,8 @@ public partial class FormBrowse : Window
         }
     }
 
-    private SplitterState Last(string name, IBrowseSettings settings)
-        => _session.TryGetValue(name, out SplitterState? state) ? state : settings.GetSplitter(name);
+    private SplitterState Last(string name, FormBrowseViewModel viewModel)
+        => _session.TryGetValue(name, out SplitterState? state) ? state : viewModel.GetSplitter(name);
 
     // Remembers the lengths of the splitters whose both sides show, before the layout changes.
     private void RememberSplitters()
@@ -864,20 +980,19 @@ public partial class FormBrowse : Window
 
     private void ApplyLayout(FormBrowseViewModel viewModel, bool restore)
     {
-        IBrowseSettings settings = viewModel.Settings;
         if (!restore)
         {
             RememberSplitters();
         }
 
-        SplitterState Stored(SplitterDefinition definition) => restore ? settings.GetSplitter(definition.Name) : Last(definition.Name, settings);
+        SplitterState Stored(SplitterDefinition definition) => restore ? viewModel.GetSplitter(definition.Name) : Last(definition.Name, viewModel);
 
         // Left panel (MainSplitContainer.Panel1), output history (LeftSplitContainer.Panel2), tabs (RightSplitContainer.Panel2).
         Apply(MainSplitContainer.ColumnDefinitions, _mainSplitter, Stored(_mainSplitter), !viewModel.IsLeftPanelVisible, panel2Collapsed: false);
-        Apply(LeftSplitContainer.RowDefinitions, _leftSplitter, Stored(_leftSplitter), panel1Collapsed: false, !settings.OutputHistoryPanelVisible);
+        Apply(LeftSplitContainer.RowDefinitions, _leftSplitter, Stored(_leftSplitter), panel1Collapsed: false, !viewModel.IsOutputHistoryVisible);
         Apply(RightSplitContainer.RowDefinitions, _rightSplitter, Stored(_rightSplitter), panel1Collapsed: false, !viewModel.ShowSplitViewLayout);
         SetCellVisible(MainSplitContainer, 0, viewModel.IsLeftPanelVisible);
-        SetCellVisible(LeftSplitContainer, 2, settings.OutputHistoryPanelVisible);
+        SetCellVisible(LeftSplitContainer, 2, viewModel.IsOutputHistoryVisible);
         SetCellVisible(RightSplitContainer, 2, viewModel.ShowSplitViewLayout);
 
         // Commit info: in the Commit tab below the graph, or beside the graph (LayoutRevisionInfo).
@@ -902,7 +1017,7 @@ public partial class FormBrowse : Window
 
             CommitInfoTabPage.IsVisible = false;
             revisionInfoHost.Content = RevisionInfo;
-            Apply(RevisionsSplitContainer.ColumnDefinitions, RevisionsSplitter(), restore ? settings.GetSplitter(_revisionsRightSplitter.Name) : null, panel1Collapsed: false, panel2Collapsed: false);
+            Apply(RevisionsSplitContainer.ColumnDefinitions, RevisionsSplitter(), restore ? viewModel.GetSplitter(_revisionsRightSplitter.Name) : null, panel1Collapsed: false, panel2Collapsed: false);
             bool left = viewModel.IsCommitInfoLeft;
             Grid.SetColumn(RevisionGridContainer, left ? 2 : 0);
             Grid.SetColumn(revisionInfoHost, left ? 0 : 2);
@@ -915,6 +1030,10 @@ public partial class FormBrowse : Window
         static void Apply(IReadOnlyList<DefinitionBase> definitions, SplitterDefinition definition, SplitterState? stored, bool panel1Collapsed, bool panel2Collapsed)
         {
             (PanelLength first, PanelLength second) = SplitterLayout.Lengths(definition, stored ?? SplitterState.None);
+
+            // The minimums on the definitions, which GridSplitter and the Grid respect (sanity I3); none on a hidden side.
+            SetMinimum(definitions[0], panel1Collapsed ? 0 : definition.Panel1MinSize);
+            SetMinimum(definitions[2], panel2Collapsed ? 0 : definition.Panel2MinSize);
             Set(definitions[0], panel1Collapsed ? new GridLength(0) : ToGridLength(first));
             Set(definitions[1], panel1Collapsed || panel2Collapsed ? new GridLength(0) : new GridLength(definition.SplitterWidth));
             Set(definitions[2], panel2Collapsed ? new GridLength(0) : ToGridLength(second));
@@ -928,6 +1047,19 @@ public partial class FormBrowse : Window
             }
         }
 
+        static void SetMinimum(DefinitionBase definition, double minimum)
+        {
+            switch (definition)
+            {
+                case ColumnDefinition column:
+                    column.MinWidth = minimum;
+                    break;
+                case RowDefinition row:
+                    row.MinHeight = minimum;
+                    break;
+            }
+        }
+
         static void Set(DefinitionBase definition, GridLength length)
         {
             switch (definition)
@@ -937,6 +1069,41 @@ public partial class FormBrowse : Window
                     break;
                 case RowDefinition row:
                     row.Height = length;
+                    break;
+            }
+        }
+    }
+
+    // After the first layout, a fixed side stored for a larger window leaves the other side its minimum (sanity I3).
+    private void ClampSplitters()
+    {
+        if (_viewModel is null)
+        {
+            return;
+        }
+
+        Clamp(MainSplitContainer.ColumnDefinitions, _mainSplitter, MainSplitContainer.Bounds.Width);
+        Clamp(LeftSplitContainer.RowDefinitions, _leftSplitter, LeftSplitContainer.Bounds.Height);
+        if (!_viewModel.IsCommitInfoBelow)
+        {
+            Clamp(RevisionsSplitContainer.ColumnDefinitions, RevisionsSplitter(), RevisionsSplitContainer.Bounds.Width);
+        }
+
+        static void Clamp(IReadOnlyList<DefinitionBase> definitions, SplitterDefinition definition, double total)
+        {
+            int fixedIndex = definition.FixedPanel == FixedPanel.Panel2 ? 2 : 0;
+            if (total <= 0 || definition.FixedPanel == FixedPanel.None)
+            {
+                return;
+            }
+
+            switch (definitions[fixedIndex])
+            {
+                case ColumnDefinition { Width.IsAbsolute: true } column when column.Width.Value > 0:
+                    column.Width = new GridLength(SplitterLayout.ClampFixedSide(definition, column.Width.Value, total));
+                    break;
+                case RowDefinition { Height.IsAbsolute: true } row when row.Height.Value > 0:
+                    row.Height = new GridLength(SplitterLayout.ClampFixedSide(definition, row.Height.Value, total));
                     break;
             }
         }
@@ -972,11 +1139,21 @@ public partial class FormBrowse : Window
         ToolTip.SetTip(menuCommitInfoPosition, tip);
     }
 
+    // The remembered "normal" bounds are the maximised size: as wide as the screen's working area, and nearly as high
+    // (less the title bar and frame).
+    private bool FillsTheScreen(System.Drawing.Rectangle bounds)
+        => Screens.ScreenFromWindow(this) is { } screen
+            && bounds.Width >= screen.WorkingArea.Width - MaximisedTolerance
+            && bounds.Height >= screen.WorkingArea.Height * MaximisedHeightShare;
+
+    private System.Drawing.Size PixelSize(global::Avalonia.Size size) => new((int)Math.Round(size.Width * RenderScaling), (int)Math.Round(size.Height * RenderScaling));
+
     private void RememberNormalBounds()
     {
         if (WindowState == WindowState.Normal && IsVisible)
         {
-            _normalBounds = new System.Drawing.Rectangle(Position.X, Position.Y, (int)Math.Round(ClientSize.Width * RenderScaling), (int)Math.Round(ClientSize.Height * RenderScaling));
+            _previousNormalBounds = _normalBounds;
+            _normalBounds = new System.Drawing.Rectangle(new System.Drawing.Point(Position.X, Position.Y), PixelSize(ClientSize));
         }
     }
 
@@ -985,16 +1162,24 @@ public partial class FormBrowse : Window
         MacOSMenuExporter exporter = new(new HashSet<string>(MovedToAppMenu, StringComparer.Ordinal), NativeGesture);
         MacOSMenu = exporter.Export(mainMenuStrip);
         NativeMenu.SetMenu(this, MacOSMenu);
+
+        // One path per command (S5): the global menu's key equivalents, and the app menu's (Settings ⌘,, Quit ⌘Q), which
+        // AppStartup gives the items moved there (GE-012-D2).
+        IEnumerable<Enum> appMenuCommands = MovedToAppMenu
+            .Select(name => FormBrowseHotkeys.MenuItemCommands.GetValueOrDefault(name))
+            .OfType<Enum>()
+            .Where(command => FormBrowseHotkeys.Get(command).Resolve(_environment) is not null);
         _hotkeys.HandledByNativeMenu = exporter.WithNativeGesture
-            .Select(item => item.Name is { } name && FormBrowseHotkeys.MenuItemCommands.TryGetValue(name, out string? command) ? command : null)
-            .OfType<string>()
-            .ToHashSet(StringComparer.Ordinal);
+            .Select(item => item.Name is { } name ? FormBrowseHotkeys.MenuItemCommands.GetValueOrDefault(name) : null)
+            .OfType<Enum>()
+            .Concat(appMenuCommands)
+            .ToHashSet();
 
         // A key equivalent only for the main window's own commands: the revision grid's commands are routed by the
         // dispatcher (after the text-edit guard), and the grid-only ones show none (D56, D77).
         KeyGesture? NativeGesture(MenuItem item)
             => item.Name is { } name
-                && FormBrowseHotkeys.MenuItemCommands.TryGetValue(name, out string? command)
+                && FormBrowseHotkeys.MenuItemCommands.TryGetValue(name, out Enum? command)
                 && !FormBrowseHotkeys.IsRevisionGridOnly(command, _environment)
                     ? item.InputGesture
                     : null;

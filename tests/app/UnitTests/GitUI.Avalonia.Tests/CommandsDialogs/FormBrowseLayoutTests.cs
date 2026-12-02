@@ -244,19 +244,6 @@ public sealed class FormBrowseLayoutTests
     }
 
     [AvaloniaTest]
-    public void Help_About_should_open_the_About_box_and_Exit_should_close_the_window()
-    {
-        FormBrowse window = _windows.Open(_linux, BrowseWindows.SampleRepository);
-        bool closed = false;
-        window.Closed += (_, _) => closed = true;
-        _windows.ViewModel!.ExitRequested += (_, _) => window.Close();
-
-        window.FindMenuItem("exitToolStripMenuItem")!.Command!.Execute(null);
-
-        closed.Should().BeTrue();
-    }
-
-    [AvaloniaTest]
     public void The_title_should_name_the_repository_and_return_to_the_default_on_the_Dashboard()
     {
         FormBrowse window = _windows.Open(_linux, BrowseWindows.SampleRepository);
@@ -298,6 +285,7 @@ public sealed class FormBrowseLayoutTests
     [AvaloniaTest]
     public void Main_window_with_commit_info_right_and_left_panel_hidden_should_render_and_be_saved()
     {
+        AppThemes.Pin(ThemeId.DefaultLight);
         _windows.Settings.CommitInfoPosition = CommitInfoPosition.RightwardFromList;
         _windows.Settings.Splitters["MainSplitContainer"] = new SplitterState(null, null, Panel1Collapsed: true, false);
         FormBrowse window = _windows.Open(_linux, BrowseWindows.SampleRepository);

@@ -1,4 +1,6 @@
 ﻿using System.Text;
+using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using GitUI.Avalonia.Platform;
 
@@ -11,7 +13,10 @@ namespace GitUI.Avalonia.Hotkey;
 public static class GestureText
 {
     /// <summary>The separator WinForms puts before a tooltip's shortcut (<c>DisplayWithSuffixUpdater</c>).</summary>
-    public const char SuffixSeparator = ' ';
+    public const char SuffixSeparator = '\u00A0';
+
+    // The shortcut text of the menu item template (Simple theme).
+    private const string InputGesturePart = "PART_InputGestureText";
 
     private static readonly Dictionary<Key, string> _keyNames = new()
     {
@@ -36,6 +41,40 @@ public static class GestureText
         [Key.Delete] = "⌦",
         [Key.Escape] = "⎋",
     };
+
+    private static bool _menusInstalled;
+
+    /// <summary>
+    ///  Makes every in-window menu item (menu bar, drop-downs, context menus) show its shortcut in the platform notation
+    ///  ("Ctrl+Down", not Avalonia's "Ctrl+Down Arrow", GE-012-UX10). The template binds the gesture text, so the text is
+    ///  set as a local value once the template is applied, and again when the gesture changes.
+    /// </summary>
+    public static void InstallForMenus(DesktopEnvironment environment)
+    {
+        ArgumentNullException.ThrowIfNull(environment);
+        if (_menusInstalled)
+        {
+            return;
+        }
+
+        _menusInstalled = true;
+        TemplatedControl.TemplateAppliedEvent.AddClassHandler<MenuItem>((item, e) =>
+        {
+            if (e.NameScope.Find<TextBlock>(InputGesturePart) is { } text)
+            {
+                Apply(item, text);
+                item.PropertyChanged += (_, change) =>
+                {
+                    if (change.Property == MenuItem.InputGestureProperty)
+                    {
+                        Apply(item, text);
+                    }
+                };
+            }
+        });
+
+        void Apply(MenuItem item, TextBlock text) => text.Text = item.InputGesture is { } gesture ? Format(gesture, environment) : null;
+    }
 
     /// <summary>Returns <paramref name="gesture"/> in the notation of <paramref name="environment"/>.</summary>
     public static string Format(KeyGesture gesture, DesktopEnvironment environment)

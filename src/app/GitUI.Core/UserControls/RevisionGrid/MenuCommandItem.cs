@@ -19,7 +19,7 @@ public enum MenuCommandKind
 /// </summary>
 public sealed class MenuCommandItem
 {
-    private MenuCommandItem(MenuCommandKind kind, string name, string text, string? hotkey, bool isCheckable, string? toolTipText, string? icon)
+    private MenuCommandItem(MenuCommandKind kind, string name, string text, RevisionGridCommand? hotkey, bool isCheckable, string? toolTipText, string? icon)
     {
         Kind = kind;
         Name = name;
@@ -43,7 +43,7 @@ public sealed class MenuCommandItem
     public string? ToolTipText { get; set; }
 
     /// <summary>Gets the hotkey command (of the revision grid) whose shortcut the item shows, if any.</summary>
-    public string? Hotkey { get; }
+    public RevisionGridCommand? Hotkey { get; }
 
     /// <summary>Gets a value indicating whether the item shows a check mark.</summary>
     public bool IsCheckable { get; }
@@ -52,7 +52,7 @@ public sealed class MenuCommandItem
     public string? Icon { get; }
 
     /// <summary>Creates a command.</summary>
-    public static MenuCommandItem Item(string name, string text, string? hotkey = null, bool isCheckable = false, string? toolTipText = null, string? icon = null)
+    public static MenuCommandItem Item(string name, string text, RevisionGridCommand? hotkey = null, bool isCheckable = false, string? toolTipText = null, string? icon = null)
         => new(MenuCommandKind.Item, name, text, hotkey, isCheckable, toolTipText, icon);
 
     /// <summary>Creates a group header named as WinForms names it (<c>Grid labels</c> → <c>Grid_labelsToolStripMenuItem</c>).</summary>

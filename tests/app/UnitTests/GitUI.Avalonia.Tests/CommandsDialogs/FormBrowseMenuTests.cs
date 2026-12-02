@@ -36,12 +36,15 @@ public sealed class FormBrowseMenuTests
     /// <summary>
     ///  Toolbar items whose WinForms text is set by code, not the Designer (the dump has the Designer value): the
     ///  working-folder button shows the Designer placeholder "WorkingDir" until a repository is loaded, the
-    ///  show-branches button the tooltip of its selected item (FilterToolBar). Listed difference.
+    ///  show-branches button the tooltip of its selected item, the reflog and first-parent buttons the tooltips FilterToolBar
+    ///  sets before WinForms builds the Toolbars submenu. Listed difference.
     /// </summary>
     private static readonly Dictionary<string, string> _runTimeTexts = new(StringComparer.Ordinal)
     {
         ["_NO_TRANSLATE_WorkingDir"] = string.Empty,
         ["tssbtnShowBranches"] = "Show all branches",
+        ["tsbShowReflog"] = "Show all reflog references",
+        ["tsmiShowOnlyFirstParent"] = "Show only first parent",
     };
 
     private static readonly DesktopEnvironment _linux = new(DesktopPlatform.Linux);
@@ -72,7 +75,8 @@ public sealed class FormBrowseMenuTests
             }
 
             int depth = (line.Length - line.TrimStart(' ').Length) / 2;
-            string[] parts = line.TrimStart(' ').Split('\t');
+            // Trailing empty columns are left out of the fixture.
+            string[] parts = [.. line.TrimStart(' ').Split('\t'), string.Empty, string.Empty, string.Empty, string.Empty];
             entries.Add(new Entry(depth, parts[0], parts[1], parts[2], parts[3]));
         }
 
@@ -186,13 +190,16 @@ public sealed class FormBrowseMenuTests
     }
 
     [AvaloniaTest]
-    public void Without_a_repository_and_after_closing_one_the_Dashboard_menu_should_show_instead_of_Navigate_and_View()
+    public void After_closing_the_repository_the_Dashboard_should_show_only_Start_Dashboard_Tools_and_Help_and_no_toolbars()
     {
+        // WinForms InternalInitialize/ShowDashboard: Repository, Commands and Plugins only with a valid repository, and
+        // the toolbars hidden (GE-012-D1; this test asserted the wrong list before).
         FormBrowse window = _windows.Open(_linux, BrowseWindows.SampleRepository);
 
         window.FindMenuItem("closeToolStripMenuItem")!.Command!.Execute(null);
 
-        VisibleTopLevel(window).Should().Equal("&Start", "&Dashboard", "&Repository", "&Commands", "&Plugins", "&Tools", "&Help");
+        VisibleTopLevel(window).Should().Equal("&Start", "&Dashboard", "&Tools", "&Help");
+        window.toolPanel.IsVisible.Should().BeFalse();
         window.dashboardPlaceholder.IsVisible.Should().BeTrue();
         window.MainSplitContainer.IsVisible.Should().BeFalse();
     }

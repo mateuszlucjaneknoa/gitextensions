@@ -1,10 +1,13 @@
-﻿using static GitUI.Avalonia.Hotkey.HotkeyDefinition;
+﻿using GitUI.Avalonia.Platform;
+using GitUI.CommandsDialogs;
+using static GitUI.Avalonia.Hotkey.HotkeyDefinition;
 
 namespace GitUI.Avalonia.Hotkey;
 
 /// <summary>
-///  The hotkey commands of the main window (WinForms <c>FormBrowse.Command</c>, settings section "Browse") with their
-///  WinForms defaults (<c>HotkeySettingsManager</c> at the reference commit) and the macOS gestures of D46 and §7.1.
+///  The hotkey commands of the main window (<see cref="FormBrowseCommand"/>, settings section "Browse") with their
+///  WinForms defaults (<c>HotkeySettingsManager</c> at the reference commit) and the macOS gestures of D46 and §7.1,
+///  plus the menu items' fixed shortcuts (<see cref="FormBrowseMenuShortcut"/>).
 /// </summary>
 public static class FormBrowseHotkeys
 {
@@ -14,78 +17,56 @@ public static class FormBrowseHotkeys
     /// <summary>Gets every command of the main window.</summary>
     public static IReadOnlyList<HotkeyDefinition> All { get; } =
     [
-        new("AddNotes", Gesture("Ctrl+Shift+N")),
-        new("CheckoutBranch", Gesture("Ctrl+OemPeriod"), MacOS: Gesture("Meta+Alt+OemPeriod")),
-        new("CloseRepository", Gesture("Ctrl+W")),
-        new("Commit", Gesture("Ctrl+Space"), MacOS: Gesture("Meta+Enter")),
-        new("CreateBranch", Gesture("Ctrl+B")),
-        new("CreateTag", Gesture("Ctrl+T")),
-        new("EditFile", Gesture("F4")),
-        new("FindFileInSelectedCommit", Gesture("Ctrl+Shift+F")),
-        new("FocusLeftPanel", Gesture("Ctrl+D0")),
-        new("FocusRevisionGrid", Gesture("Ctrl+D1")),
-        new("FocusCommitInfo", Gesture("Ctrl+D2")),
-        new("FocusDiff", Gesture("Ctrl+D3")),
-        new("FocusFileTree", Gesture("Ctrl+D4")),
-        new("FocusGpgInfo", Gesture("Ctrl+D5")),
-        new("FocusGitConsole", Gesture("Ctrl+D6")),
-        new("FocusBuildServerStatus", Gesture("Ctrl+D7")),
-        new("FocusOutputHistoryAndToggleIfPanel", Gesture("Ctrl+D9")),
-        new("FocusNextTab", Gesture("Ctrl+Tab"), MacOS: Gesture("Ctrl+Tab")),
-        new("FocusPrevTab", Gesture("Ctrl+Shift+Tab"), MacOS: Gesture("Ctrl+Shift+Tab")),
-        new("FocusFilter", Gesture("Ctrl+E")),
-        new("GitBash", Gesture("Ctrl+G"), MacOS: Gesture("Meta+Alt+T")),
-        new("GitGui", null),
-        new("GitGitK", null),
-        new("GoToChild", Gesture("Ctrl+N"), MacOS: Gesture("Meta+OemCloseBrackets")),
-        new("GoToParent", Gesture("Ctrl+P"), MacOS: Gesture("Meta+OemOpenBrackets")),
-        new("GoToSubmodule", null),
-        new("GoToSuperproject", null),
-        new("ManageWorkTrees", Gesture("Ctrl+Alt+W")),
-        new("MergeBranches", Gesture("Ctrl+M"), MacOS: Gesture("Meta+Shift+M")),
-        new("OpenAsTempFile", Gesture("Ctrl+F3")),
-        new("OpenAsTempFileWith", Gesture("Ctrl+Shift+F3")),
-        new("OpenCommitsWithDifftool", null),
-        new("OpenRepo", Gesture("Ctrl+O")),
-        new("OpenSettings", Gesture("Ctrl+OemComma")),
-        new("OpenWithDifftool", Gesture("F3")),
-        new("OpenWithDifftoolFirstToLocal", Gesture("Alt+F3")),
-        new("OpenWithDifftoolSelectedToLocal", Gesture("Shift+Alt+F3")),
-        new("PullOrFetch", Gesture("Ctrl+Down")),
-        new("Push", Gesture("Ctrl+Up")),
-        new("QuickFetch", Gesture("Ctrl+Shift+Down")),
-        new("QuickPull", Gesture("Ctrl+Shift+P")),
-        new("QuickPullOrFetch", Gesture("F8")),
-        new("QuickPush", Gesture("Ctrl+Shift+Up")),
-        new("Rebase", Gesture("Ctrl+Shift+E")),
-        new("Stash", Gesture("Ctrl+Alt+Up")),
-        new("StashPop", Gesture("Ctrl+Alt+Down")),
-        new("StashStaged", Gesture("Ctrl+Shift+Alt+Up")),
-        new("ToggleBetweenArtificialAndHeadCommits", Gesture("Ctrl+OemBackslash")),
-        new("ToggleLeftPanel", Gesture("Ctrl+Alt+C")),
+        new(FormBrowseCommand.AddNotes, Gesture("Ctrl+Shift+N")),
+        new(FormBrowseCommand.CheckoutBranch, Gesture("Ctrl+OemPeriod"), MacOS: Gesture("Meta+Alt+OemPeriod")),
+        new(FormBrowseCommand.CloseRepository, Gesture("Ctrl+W")),
+        new(FormBrowseCommand.Commit, Gesture("Ctrl+Space"), MacOS: Gesture("Meta+Enter")),
+        new(FormBrowseCommand.CreateBranch, Gesture("Ctrl+B")),
+        new(FormBrowseCommand.CreateTag, Gesture("Ctrl+T")),
+        new(FormBrowseCommand.EditFile, Gesture("F4")),
+        new(FormBrowseCommand.FindFileInSelectedCommit, Gesture("Ctrl+Shift+F")),
+        new(FormBrowseCommand.FocusLeftPanel, Gesture("Ctrl+D0")),
+        new(FormBrowseCommand.FocusRevisionGrid, Gesture("Ctrl+D1")),
+        new(FormBrowseCommand.FocusCommitInfo, Gesture("Ctrl+D2")),
+        new(FormBrowseCommand.FocusDiff, Gesture("Ctrl+D3")),
+        new(FormBrowseCommand.FocusFileTree, Gesture("Ctrl+D4")),
+        new(FormBrowseCommand.FocusGpgInfo, Gesture("Ctrl+D5")),
+        new(FormBrowseCommand.FocusGitConsole, Gesture("Ctrl+D6")),
+        new(FormBrowseCommand.FocusBuildServerStatus, Gesture("Ctrl+D7")),
+        new(FormBrowseCommand.FocusOutputHistoryAndToggleIfPanel, Gesture("Ctrl+D9")),
+        new(FormBrowseCommand.FocusNextTab, Gesture("Ctrl+Tab"), MacOS: Gesture("Ctrl+Tab")),
+        new(FormBrowseCommand.FocusPrevTab, Gesture("Ctrl+Shift+Tab"), MacOS: Gesture("Ctrl+Shift+Tab")),
+        new(FormBrowseCommand.FocusFilter, Gesture("Ctrl+E")),
+        new(FormBrowseCommand.GitBash, Gesture("Ctrl+G"), MacOS: Gesture("Meta+Alt+T")),
+        new(FormBrowseCommand.GitGui, null),
+        new(FormBrowseCommand.GitGitK, null),
+        new(FormBrowseCommand.GoToChild, Gesture("Ctrl+N"), MacOS: Gesture("Meta+OemCloseBrackets")),
+        new(FormBrowseCommand.GoToParent, Gesture("Ctrl+P"), MacOS: Gesture("Meta+OemOpenBrackets")),
+        new(FormBrowseCommand.GoToSubmodule, null),
+        new(FormBrowseCommand.GoToSuperproject, null),
+        new(FormBrowseCommand.ManageWorkTrees, Gesture("Ctrl+Alt+W")),
+        new(FormBrowseCommand.MergeBranches, Gesture("Ctrl+M"), MacOS: Gesture("Meta+Shift+M")),
+        new(FormBrowseCommand.OpenAsTempFile, Gesture("Ctrl+F3")),
+        new(FormBrowseCommand.OpenAsTempFileWith, Gesture("Ctrl+Shift+F3")),
+        new(FormBrowseCommand.OpenCommitsWithDifftool, null),
+        new(FormBrowseCommand.OpenRepo, Gesture("Ctrl+O")),
+        new(FormBrowseCommand.OpenSettings, Gesture("Ctrl+OemComma")),
+        new(FormBrowseCommand.OpenWithDifftool, Gesture("F3")),
+        new(FormBrowseCommand.OpenWithDifftoolFirstToLocal, Gesture("Alt+F3")),
+        new(FormBrowseCommand.OpenWithDifftoolSelectedToLocal, Gesture("Shift+Alt+F3")),
+        new(FormBrowseCommand.PullOrFetch, Gesture("Ctrl+Down")),
+        new(FormBrowseCommand.Push, Gesture("Ctrl+Up")),
+        new(FormBrowseCommand.QuickFetch, Gesture("Ctrl+Shift+Down")),
+        new(FormBrowseCommand.QuickPull, Gesture("Ctrl+Shift+P")),
+        new(FormBrowseCommand.QuickPullOrFetch, Gesture("F8")),
+        new(FormBrowseCommand.QuickPush, Gesture("Ctrl+Shift+Up")),
+        new(FormBrowseCommand.Rebase, Gesture("Ctrl+Shift+E")),
+        new(FormBrowseCommand.Stash, Gesture("Ctrl+Alt+Up")),
+        new(FormBrowseCommand.StashPop, Gesture("Ctrl+Alt+Down")),
+        new(FormBrowseCommand.StashStaged, Gesture("Ctrl+Shift+Alt+Up")),
+        new(FormBrowseCommand.ToggleBetweenArtificialAndHeadCommits, Gesture("Ctrl+OemBackslash")),
+        new(FormBrowseCommand.ToggleLeftPanel, Gesture("Ctrl+Alt+C")),
     ];
-
-    /// <summary>
-    ///  Gets the commands whose macOS gesture is a text-editing key (⌘↑/⌘↓, ⇧⌘↑/⇧⌘↓): on macOS they belong to the revision
-    ///  grid and fire only while it has focus (D56), and the menu bar shows no shortcut for them (D77).
-    /// </summary>
-    public static IReadOnlySet<string> RevisionGridOnlyOnMacOS { get; } = new HashSet<string>(StringComparer.Ordinal) { "PullOrFetch", "Push", "QuickFetch", "QuickPush" };
-
-    /// <summary>Returns whether <paramref name="command"/> belongs to the revision grid on <paramref name="environment"/> (D56).</summary>
-    public static bool IsRevisionGridOnly(string command, Platform.DesktopEnvironment environment)
-        => environment.IsMacOS && RevisionGridOnlyOnMacOS.Contains(command);
-
-    /// <summary>The menu shortcut of Start → Exit (WinForms <c>ShortcutKeys</c>; on macOS, Quit ⌘Q in the app menu instead).</summary>
-    public const string Exit = "Exit";
-
-    /// <summary>The menu shortcut of Repository → File Explorer.</summary>
-    public const string FileExplorer = "FileExplorer";
-
-    /// <summary>The menu shortcut of Tools → Git command log.</summary>
-    public const string GitCommandLog = "GitCommandLog";
-
-    /// <summary>The Refresh key (the Refresh button's tooltip names it).</summary>
-    public const string Refresh = "Refresh";
 
     /// <summary>
     ///  Gets the shortcuts WinForms fixed in the Designer (<c>ShortcutKeys</c>), not hotkey commands. Exit has none on
@@ -93,43 +74,61 @@ public static class FormBrowseHotkeys
     /// </summary>
     public static IReadOnlyList<HotkeyDefinition> MenuShortcuts { get; } =
     [
-        new(Exit, Gesture("Ctrl+Q")),
-        new(FileExplorer, Gesture("Ctrl+Shift+O")),
-        new(GitCommandLog, Gesture("F12")),
-        new(Refresh, Gesture("F5")),
+        new(FormBrowseMenuShortcut.Exit, Gesture("Ctrl+Q")),
+        new(FormBrowseMenuShortcut.FileExplorer, Gesture("Ctrl+Shift+O")),
+        new(FormBrowseMenuShortcut.GitCommandLog, Gesture("F12")),
+        new(FormBrowseMenuShortcut.Refresh, Gesture("F5")),
     ];
+
+    /// <summary>
+    ///  Gets the commands whose macOS gesture is a text-editing key (⌘↑/⌘↓, ⇧⌘↑/⇧⌘↓): on macOS they belong to the revision
+    ///  grid and fire only while it has focus (D56), and the menu bar shows no shortcut for them (D77).
+    /// </summary>
+    public static IReadOnlySet<FormBrowseCommand> RevisionGridOnlyOnMacOS { get; } = new HashSet<FormBrowseCommand>
+    {
+        FormBrowseCommand.PullOrFetch, FormBrowseCommand.Push, FormBrowseCommand.QuickFetch, FormBrowseCommand.QuickPush,
+    };
 
     /// <summary>
     ///  Gets the menu items whose shortcut text comes from a command (WinForms <c>ShortcutKeyDisplayString</c> and
     ///  <c>ShortcutKeys</c>), by item name. Several items may show one command (Pull/Fetch, Open pull dialog).
     /// </summary>
-    public static IReadOnlyDictionary<string, string> MenuItemCommands { get; } = new Dictionary<string, string>(StringComparer.Ordinal)
+    public static IReadOnlyDictionary<string, Enum> MenuItemCommands { get; } = new Dictionary<string, Enum>(StringComparer.Ordinal)
     {
-        ["openToolStripMenuItem"] = "OpenRepo",
-        ["exitToolStripMenuItem"] = Exit,
-        ["fileExplorerToolStripMenuItem"] = FileExplorer,
-        ["manageWorktreeToolStripMenuItem"] = "ManageWorkTrees",
-        ["closeToolStripMenuItem"] = "CloseRepository",
-        ["commitToolStripMenuItem"] = "Commit",
-        ["pullToolStripMenuItem"] = "PullOrFetch",
-        ["pushToolStripMenuItem"] = "Push",
-        ["branchToolStripMenuItem"] = "CreateBranch",
-        ["checkoutBranchToolStripMenuItem"] = "CheckoutBranch",
-        ["mergeBranchToolStripMenuItem"] = "MergeBranches",
-        ["rebaseToolStripMenuItem"] = "Rebase",
-        ["tagToolStripMenuItem"] = "CreateTag",
-        ["gitBashToolStripMenuItem"] = "GitBash",
-        ["gitGUIToolStripMenuItem"] = "GitGui",
-        ["kGitToolStripMenuItem"] = "GitGitK",
-        ["gitcommandLogToolStripMenuItem"] = GitCommandLog,
-        ["settingsToolStripMenuItem"] = "OpenSettings",
-        ["pullToolStripMenuItem1"] = "PullOrFetch",
-        ["stashChangesToolStripMenuItem"] = "Stash",
-        ["stashStagedToolStripMenuItem"] = "StashStaged",
-        ["stashPopToolStripMenuItem"] = "StashPop",
+        ["openToolStripMenuItem"] = FormBrowseCommand.OpenRepo,
+        ["exitToolStripMenuItem"] = FormBrowseMenuShortcut.Exit,
+        ["fileExplorerToolStripMenuItem"] = FormBrowseMenuShortcut.FileExplorer,
+        ["manageWorktreeToolStripMenuItem"] = FormBrowseCommand.ManageWorkTrees,
+        ["closeToolStripMenuItem"] = FormBrowseCommand.CloseRepository,
+        ["commitToolStripMenuItem"] = FormBrowseCommand.Commit,
+        ["pullToolStripMenuItem"] = FormBrowseCommand.PullOrFetch,
+        ["pushToolStripMenuItem"] = FormBrowseCommand.Push,
+        ["branchToolStripMenuItem"] = FormBrowseCommand.CreateBranch,
+        ["checkoutBranchToolStripMenuItem"] = FormBrowseCommand.CheckoutBranch,
+        ["mergeBranchToolStripMenuItem"] = FormBrowseCommand.MergeBranches,
+        ["rebaseToolStripMenuItem"] = FormBrowseCommand.Rebase,
+        ["tagToolStripMenuItem"] = FormBrowseCommand.CreateTag,
+        ["gitBashToolStripMenuItem"] = FormBrowseCommand.GitBash,
+        ["gitGUIToolStripMenuItem"] = FormBrowseCommand.GitGui,
+        ["kGitToolStripMenuItem"] = FormBrowseCommand.GitGitK,
+        ["gitcommandLogToolStripMenuItem"] = FormBrowseMenuShortcut.GitCommandLog,
+        ["settingsToolStripMenuItem"] = FormBrowseCommand.OpenSettings,
+        ["pullToolStripMenuItem1"] = FormBrowseCommand.PullOrFetch,
+        ["stashChangesToolStripMenuItem"] = FormBrowseCommand.Stash,
+        ["stashStagedToolStripMenuItem"] = FormBrowseCommand.StashStaged,
+        ["stashPopToolStripMenuItem"] = FormBrowseCommand.StashPop,
     };
 
-    /// <summary>Returns the definition of <paramref name="command"/>, a hotkey command or a menu shortcut.</summary>
-    public static HotkeyDefinition Get(string command)
-        => All.Concat(MenuShortcuts).Single(definition => definition.Command == command);
+    /// <summary>Returns the definition of a hotkey command.</summary>
+    public static HotkeyDefinition Get(FormBrowseCommand command) => All.Single(definition => definition.Command.Equals(command));
+
+    /// <summary>Returns the definition of a menu shortcut.</summary>
+    public static HotkeyDefinition Get(FormBrowseMenuShortcut shortcut) => MenuShortcuts.Single(definition => definition.Command.Equals(shortcut));
+
+    /// <summary>Returns the definition of a <see cref="FormBrowseCommand"/> or a <see cref="FormBrowseMenuShortcut"/>.</summary>
+    public static HotkeyDefinition Get(Enum command) => All.Concat(MenuShortcuts).Single(definition => definition.Command.Equals(command));
+
+    /// <summary>Returns whether <paramref name="command"/> belongs to the revision grid on <paramref name="environment"/> (D56).</summary>
+    public static bool IsRevisionGridOnly(Enum command, DesktopEnvironment environment)
+        => environment.IsMacOS && command is FormBrowseCommand browseCommand && RevisionGridOnlyOnMacOS.Contains(browseCommand);
 }

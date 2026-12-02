@@ -182,4 +182,54 @@ public sealed class FormBrowseViewModelTests
         TranslationCategoryAttribute.Of(viewModel).Should().Be("FormBrowse");
         viewModel.CommitButtonText.Should().Be("Commit");
     }
+
+    [Test]
+    public void Toolbar_items_should_show_by_default_except_the_fetch_pull_buttons()
+    {
+        FormBrowseViewModel viewModel = Create(_repository);
+
+        viewModel.IsToolbarItemVisible("RefreshButton").Should().BeTrue();
+        viewModel.IsToolbarItemVisible(FormBrowseViewModel.PullShortcutPrefix + "fetchToolStripMenuItem").Should().BeFalse();
+    }
+
+    [Test]
+    public void A_toolbar_item_should_store_only_a_change_from_its_default()
+    {
+        FormBrowseViewModel viewModel = Create(_repository);
+
+        viewModel.SetToolbarItemVisible("RefreshButton", visible: false);
+        viewModel.SetToolbarItemVisible(FormBrowseViewModel.PullShortcutPrefix + "fetchToolStripMenuItem", visible: true);
+
+        _settings.ToolbarItems.Should().BeEquivalentTo(new Dictionary<string, bool>
+        {
+            ["RefreshButton"] = false,
+            [FormBrowseViewModel.PullShortcutPrefix + "fetchToolStripMenuItem"] = true,
+        });
+        viewModel.SetToolbarItemVisible("RefreshButton", visible: true);
+        _settings.ToolbarItems.Should().NotContainKey("RefreshButton");
+    }
+
+    [Test]
+    public void Splitters_should_be_read_and_saved_through_the_settings()
+    {
+        _settings.Splitters["RightSplitContainer"] = new SplitterState(800, 300, false, false);
+        _settings.OutputHistoryPanelVisible = true;
+        FormBrowseViewModel viewModel = Create(_repository);
+
+        viewModel.GetSplitter("RightSplitContainer").Distance.Should().Be(300);
+        viewModel.IsOutputHistoryVisible.Should().BeTrue();
+        viewModel.SaveSplitters(new Dictionary<string, SplitterState> { ["MainSplitContainer"] = new(1000, 250, true, false) });
+
+        _settings.Splitters["MainSplitContainer"].Should().Be(new SplitterState(1000, 250, true, false));
+    }
+
+    [Test]
+    public void The_Filters_toolbar_texts_should_be_the_shared_WinForms_strings()
+    {
+        FormBrowseViewModel viewModel = Create();
+
+        TranslationCategoryAttribute.Of(viewModel.FilterTexts).Should().Be("TranslatedStrings");
+        viewModel.FilterTexts.ShowReflogTooltip.Should().Be("Show all reflog references");
+        viewModel.FilterTexts.ShowOnlyFirstParent.Should().Be("Show only first parent");
+    }
 }

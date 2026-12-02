@@ -172,7 +172,7 @@ public sealed class AppStartup : IDisposable
             // Show All and Quit ⌘Q (D21, D47). GE-012 adds Settings.
             NativeMenuItem about = new(MacOSAboutHeader);
             about.Click += (_, _) => ShowAboutAsync().FileAndForget();
-            NativeMenuItem settings = new(MacOSSettingsHeader) { Gesture = Hotkey.FormBrowseHotkeys.Get("OpenSettings").Resolve(_environment) };
+            NativeMenuItem settings = new(MacOSSettingsHeader) { Gesture = Hotkey.FormBrowseHotkeys.Get(FormBrowseCommand.OpenSettings).Resolve(_environment) };
             settings.Click += (_, _) => MainViewModel?.NotPortedCommand.Execute(MacOSSettingsHeader);
             NativeMenu.SetMenu(_application, new NativeMenu { Items = { about, new NativeMenuItemSeparator(), settings } });
         }
@@ -193,7 +193,9 @@ public sealed class AppStartup : IDisposable
         ResourceManager.TranslatedStrings.Reinitialize();
         _messageBoxes = _createMessageBoxes(_environment, new MessageBoxTexts(translation));
         ViewLocalizer localizer = ViewLocalizer.ForApp(_environment);
-        Dialogs = new DialogService(localizer)
+
+        // The main window is always an owner candidate, whatever the lifetime lists (a view model passes itself as owner).
+        Dialogs = new DialogService(localizer, openWindows: () => MainWindow is { } main ? DialogOwner.OpenWindows().Append(main).Distinct() : DialogOwner.OpenWindows())
             .Register<FormAboutViewModel>(() => new FormAbout(_environment))
             .Register<FormContributorsViewModel>(() => new FormContributors(_environment));
 

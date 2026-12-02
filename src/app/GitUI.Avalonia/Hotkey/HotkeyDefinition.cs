@@ -8,10 +8,10 @@ namespace GitUI.Avalonia.Hotkey;
 ///  the WinForms default, used on Linux and Windows; on macOS, Ctrl becomes ⌘ unless <see cref="MacOS"/> names the
 ///  platform's own gesture (D46, the ⌃Tab family). Saved custom hotkeys are not read (D29, D68).
 /// </summary>
-/// <param name="Command">The WinForms command name (<c>FormBrowse.Command</c>, <c>RevisionGridControl.Command</c>).</param>
+/// <param name="Command">The command: a <c>FormBrowseCommand</c>, <c>RevisionGridCommand</c> or <c>FormBrowseMenuShortcut</c> (WinForms names).</param>
 /// <param name="Default">The WinForms default gesture; <see langword="null"/> for none.</param>
 /// <param name="MacOS">The macOS gesture when it is not the ⌘ form of <paramref name="Default"/>.</param>
-public sealed record HotkeyDefinition(string Command, KeyGesture? Default, KeyGesture? MacOS = null)
+public sealed record HotkeyDefinition(Enum Command, KeyGesture? Default, KeyGesture? MacOS = null)
 {
     /// <summary>Returns the gesture on <paramref name="environment"/>, or <see langword="null"/> for none.</summary>
     public KeyGesture? Resolve(DesktopEnvironment environment)
