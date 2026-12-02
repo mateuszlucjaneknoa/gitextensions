@@ -71,6 +71,24 @@ public class FileManagerAcceptanceTests
         calls.Should().Equal((DesktopPlatform.Linux, "/tmp/x.unknown"));
     }
 
+    // GE-017-D1 re-test: the hand-made encoder agrees with RFC 3986 for every byte class.
+    [TestCase("/tmp/~-._/AZaz09", "file:///tmp/~-._/AZaz09")]
+    [TestCase("/tmp/a'b\"c<d>e|f[g]h{i}j^k`l@m:n;o=p+q,r$s&t!u(v)w*x", "file:///tmp/a%27b%22c%3Cd%3Ee%7Cf%5Bg%5Dh%7Bi%7Dj%5Ek%60l%40m%3An%3Bo%3Dp%2Bq%2Cr%24s%26t%21u%28v%29w%2Ax")]
+    [TestCase("/tmp/line\nbreak\ttab.txt", "file:///tmp/line%0Abreak%09tab.txt")]
+    [TestCase("/tmp/\U0001F600/f", "file:///tmp/%F0%9F%98%80/f")]
+    [TestCase("/", "file:///")]
+    public void ToFileUri_EscapesEverythingOutsideTheUnreservedSet(string path, string expected)
+        => FileManager.ToFileUri(path).Should().Be(expected);
+
+    [Test]
+    public void ToFileUri_RoundTripsThroughUriUnescape_ForAwkwardNames()
+    {
+        foreach (string path in new[] { "/tmp/f%41.txt", "/tmp/100%/a b#c?d.txt", "/tmp/zażółć/%E2%82%AC" })
+        {
+            Uri.UnescapeDataString(new Uri(FileManager.ToFileUri(path)).AbsolutePath).Should().Be(path);
+        }
+    }
+
     private sealed class FakeUriBus(List<string> sent) : IFileManagerBus
     {
         public Task ShowItemsAsync(IReadOnlyList<string> uris, CancellationToken cancellationToken)

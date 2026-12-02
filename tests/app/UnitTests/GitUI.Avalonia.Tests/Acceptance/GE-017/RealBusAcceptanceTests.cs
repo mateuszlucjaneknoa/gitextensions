@@ -42,6 +42,7 @@ public class RealBusAcceptanceTests
         <busconfig>
           <type>session</type>
           <listen>unix:dir={0}</listen>
+          <servicedir>{1}</servicedir>
           <auth>EXTERNAL</auth>
           <policy context="default"><allow send_destination="*" eavesdrop="true"/><allow eavesdrop="true"/><allow own="*"/></policy>
         </busconfig>
@@ -53,11 +54,10 @@ public class RealBusAcceptanceTests
     private string _log = null!;
     private Process? _daemon;
     private Process? _service;
-    private string? _previousAddress;
-    private string? _daemonAddress;
+    private string? _address;
 
-    [OneTimeSetUp]
-    public async Task OneTimeSetUp()
+    [SetUp]
+    public async Task SetUp()
     {
         if (!OperatingSystem.IsLinux())
         {
@@ -67,48 +67,17 @@ public class RealBusAcceptanceTests
         _directory = Path.Combine(Path.GetTempPath(), "ge017-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(_directory);
         _log = Path.Combine(_directory, "log.txt");
-        _previousAddress = Environment.GetEnvironmentVariable(AddressVariable);
+        Directory.CreateDirectory(Path.Combine(_directory, "services"));
 
         string config = Path.Combine(_directory, "bus.conf");
-        File.WriteAllText(config, string.Format(DaemonConfig, _directory));
+        File.WriteAllText(config, string.Format(DaemonConfig, _directory, Path.Combine(_directory, "services")));
         _daemon = Start("dbus-daemon", ["--config-file=" + config, "--print-address", "--nofork"]);
-        string? address = await ReadLineAsync(_daemon);
-        if (string.IsNullOrEmpty(address))
+        _address = await ReadLineAsync(_daemon);
+        if (string.IsNullOrEmpty(_address))
         {
             Assert.Ignore("dbus-daemon is not available.");
         }
-
-        // Tmds.DBus reads the session address once per process, so the private bus must be set before anything reads it.
-        // If something did read it already, it would be the user's real bus: stop rather than use it.
-        _daemonAddress = address;
-        Environment.SetEnvironmentVariable(AddressVariable, address);
-        if (DBusAddress.Session != address)
-        {
-            Assert.Ignore("The session bus address was already read in this process; not using the real session bus.");
-        }
     }
-
-    [OneTimeTearDown]
-    public void OneTimeTearDown()
-    {
-        Environment.SetEnvironmentVariable(AddressVariable, _previousAddress);
-        Stop(_daemon);
-        _daemon?.Dispose();
-        _daemon = null;
-        if (_directory is not null)
-        {
-            try
-            {
-                Directory.Delete(_directory, recursive: true);
-            }
-            catch (IOException)
-            {
-            }
-        }
-    }
-
-    [SetUp]
-    public void SetUp() => File.Delete(_log);
 
     [TearDown]
     public void TearDown()
@@ -116,7 +85,19 @@ public class RealBusAcceptanceTests
         Stop(_service);
         _service?.Dispose();
         _service = null;
+        Stop(_daemon);
+        _daemon?.Dispose();
+        _daemon = null;
+        try
+        {
+            Directory.Delete(_directory, recursive: true);
+        }
+        catch (IOException)
+        {
+        }
     }
+
+    private DBusFileManagerBus Bus() => new(_address, TimeSpan.FromSeconds(5));
 
     private static Process Start(string fileName, IEnumerable<string> arguments, string? busAddress = null)
     {
@@ -172,7 +153,7 @@ public class RealBusAcceptanceTests
     {
         string script = Path.Combine(_directory, "fake.py");
         File.WriteAllText(script, FakeService, new UTF8Encoding(false));
-        _service = Start("python3", ["-I", script, _log], _daemonAddress);
+        _service = Start("python3", ["-I", script, _log], _address);
         if (await ReadLineAsync(_service) != "READY")
         {
             Assert.Ignore("python3 with Gio (PyGObject) is not available.");
@@ -191,7 +172,7 @@ public class RealBusAcceptanceTests
     public async Task ShowInFolder_FileManagerOnBus_ReceivesTheFileUri(string path, string expectedUri)
     {
         await StartFakeFileManager();
-        FileManager manager = new(DesktopPlatform.Linux, new DBusFileManagerBus(), reveal: (_, _) => throw new AssertionException("fallback must not run"));
+        FileManager manager = new(DesktopPlatform.Linux, Bus(), reveal: (_, _) => throw new AssertionException("fallback must not run"));
 
         bool result = await manager.ShowInFolderAsync(path);
 
@@ -204,7 +185,7 @@ public class RealBusAcceptanceTests
     public async Task ShowInFolder_NoOwnerOnBus_FallsBackToTheFolderOpener()
     {
         List<string> fallback = [];
-        FileManager manager = new(DesktopPlatform.Linux, new DBusFileManagerBus(), reveal: (_, path) =>
+        FileManager manager = new(DesktopPlatform.Linux, Bus(), reveal: (_, path) =>
         {
             fallback.Add(path);
             return Task.FromResult(true);
@@ -219,7 +200,7 @@ public class RealBusAcceptanceTests
     [Test]
     public async Task ShowItemsAsync_NoOwnerOnBus_ThrowsServiceMissing()
     {
-        Func<Task> act = () => new DBusFileManagerBus().ShowItemsAsync(["file:///tmp/f.txt"], CancellationToken.None);
+        Func<Task> act = () => Bus().ShowItemsAsync(["file:///tmp/f.txt"], CancellationToken.None);
 
         await act.Should().ThrowAsync<FileManagerServiceMissingException>();
     }
@@ -228,11 +209,60 @@ public class RealBusAcceptanceTests
     public async Task ShowInFolder_RunTwice_SendsTwoCalls()
     {
         await StartFakeFileManager();
-        FileManager manager = new(DesktopPlatform.Linux, new DBusFileManagerBus());
+        FileManager manager = new(DesktopPlatform.Linux, Bus());
 
         (await manager.ShowInFolderAsync("/tmp/a.txt")).Should().BeTrue();
         (await manager.ShowInFolderAsync("/tmp/b.txt")).Should().BeTrue();
 
         Received().Should().Equal("file:///tmp/a.txt", "file:///tmp/b.txt");
+    }
+
+    // AC1: the bus address points nowhere (no session bus): service missing, and the fallback runs.
+    [Test]
+    public async Task ShowInFolder_UnreachableBus_FallsBack()
+    {
+        List<string> fallback = [];
+        DBusFileManagerBus bus = new("unix:path=" + Path.Combine(_directory, "nothing-here"), TimeSpan.FromSeconds(5));
+        FileManager manager = new(DesktopPlatform.Linux, bus, reveal: (_, path) =>
+        {
+            fallback.Add(path);
+            return Task.FromResult(true);
+        });
+
+        (await manager.ShowInFolderAsync("/tmp/a/f.txt")).Should().BeTrue();
+
+        fallback.Should().Equal("/tmp/a/f.txt");
+    }
+
+    // GE-017-I1: FileManager1 is activatable but its Exec fails (a stale service file): the bus answers Spawn.*,
+    // which must count as "missing" so the fallback runs. The service's Exec is /bin/false; no file manager exists.
+    [Test]
+    public async Task ShowInFolder_ActivatableServiceWhoseExecFails_FallsBack()
+    {
+        File.WriteAllText(
+            Path.Combine(_directory, "services", "org.freedesktop.FileManager1.service"),
+            "[D-BUS Service]\nName=org.freedesktop.FileManager1\nExec=/bin/false\n");
+        List<string> fallback = [];
+        FileManager manager = new(DesktopPlatform.Linux, Bus(), reveal: (_, path) =>
+        {
+            fallback.Add(path);
+            return Task.FromResult(true);
+        });
+
+        (await manager.ShowInFolderAsync("/tmp/a/f.txt")).Should().BeTrue();
+
+        fallback.Should().Equal("/tmp/a/f.txt");
+    }
+
+    [Test]
+    public async Task ShowItemsAsync_ActivatableServiceWhoseExecFails_ThrowsServiceMissing()
+    {
+        File.WriteAllText(
+            Path.Combine(_directory, "services", "org.freedesktop.FileManager1.service"),
+            "[D-BUS Service]\nName=org.freedesktop.FileManager1\nExec=/bin/false\n");
+
+        Func<Task> act = () => Bus().ShowItemsAsync(["file:///tmp/f.txt"], CancellationToken.None);
+
+        await act.Should().ThrowAsync<FileManagerServiceMissingException>();
     }
 }
