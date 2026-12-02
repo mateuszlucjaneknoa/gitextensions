@@ -26,7 +26,7 @@ public static class OsShellUtil
     /// <inheritdoc cref="Open(string)"/>
     /// <param name="platform">The OS to open the file on.</param>
     /// <param name="filePath">Pathname of the file to open.</param>
-    public static bool Open(DesktopPlatform platform, string filePath)
+    internal static bool Open(DesktopPlatform platform, string filePath)
     {
         if (platform != DesktopPlatform.Windows)
         {
@@ -64,7 +64,7 @@ public static class OsShellUtil
     /// <inheritdoc cref="OpenAs(string)"/>
     /// <param name="platform">The OS.</param>
     /// <param name="filePath">Pathname of the file to open.</param>
-    public static bool OpenAs(DesktopPlatform platform, string filePath)
+    internal static bool OpenAs(DesktopPlatform platform, string filePath)
     {
         if (platform != DesktopPlatform.Windows)
         {
@@ -94,7 +94,7 @@ public static class OsShellUtil
     /// <inheritdoc cref="SelectPathInFileExplorer(string)"/>
     /// <param name="platform">The OS.</param>
     /// <param name="filePath">The full path of the file to select.</param>
-    public static bool SelectPathInFileExplorer(DesktopPlatform platform, string filePath)
+    internal static bool SelectPathInFileExplorer(DesktopPlatform platform, string filePath)
         => RunBlocking(SelectPathInFileExplorerAsync(platform, filePath));
 
     /// <summary>Shows a file in the file manager (Windows <c>explorer /select,</c>, macOS <c>open -R</c>, Linux <c>xdg-open</c> of its folder).</summary>
@@ -106,7 +106,7 @@ public static class OsShellUtil
     /// <summary>Opens a folder in the file manager of this OS.</summary>
     /// <param name="platform">The OS.</param>
     /// <param name="folderPath">The folder to open.</param>
-    public static bool OpenFolder(DesktopPlatform platform, string folderPath)
+    internal static bool OpenFolder(DesktopPlatform platform, string folderPath)
         => RunBlocking(OpenFolderAsync(platform, folderPath));
 
     /// <inheritdoc cref="OpenFolder"/>
@@ -126,7 +126,7 @@ public static class OsShellUtil
     /// <param name="platform">The OS.</param>
     /// <param name="arguments">The arguments to pass to explorer.exe.</param>
     /// <param name="quote">Whether to quote the <paramref name="arguments"/>.</param>
-    public static void OpenWithFileExplorer(DesktopPlatform platform, string arguments, bool quote = true)
+    internal static void OpenWithFileExplorer(DesktopPlatform platform, string arguments, bool quote = true)
     {
         if (platform != DesktopPlatform.Windows)
         {

@@ -447,6 +447,8 @@ public partial class FormBrowse : Window
         BindMenus(viewModel);
         SetUpToolbars(viewModel);
         SetUpHotkeys(viewModel);
+        fileExplorerToolStripMenuItem.Command = viewModel.OpenRepositoryFolderCommand;
+        toolStripFileExplorer.Command = viewModel.OpenRepositoryFolderCommand;
         WireNotPorted(viewModel);
         ApplyLayout(viewModel, restore: true);
         ApplyTitle();
@@ -914,6 +916,9 @@ public partial class FormBrowse : Window
                 break;
             case FormBrowseMenuShortcut.Exit:
                 viewModel.ExitCommand.Execute(null);
+                break;
+            case FormBrowseMenuShortcut.FileExplorer:
+                viewModel.OpenRepositoryFolderCommand.Execute(null);
                 break;
             case FormBrowseCommand.FocusRevisionGrid:
                 RevisionGrid.Focus(NavigationMethod.Tab);

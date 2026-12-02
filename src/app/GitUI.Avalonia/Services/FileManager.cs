@@ -1,4 +1,4 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using GitCommands;
 using GitCommands.Settings;
 using GitUI.Avalonia.Platform;
@@ -57,7 +57,7 @@ public sealed class FileManager : IFileManager
         try
         {
             using CancellationTokenSource timeout = new(_timeout);
-            await _bus.ShowItemsAsync([new Uri(Path.GetFullPath(path)).AbsoluteUri], timeout.Token).ConfigureAwait(false);
+            await _bus.ShowItemsAsync([ToFileUri(Path.GetFullPath(path))], timeout.Token).ConfigureAwait(false);
             return true;
         }
         catch (OperationCanceledException)
@@ -76,6 +76,36 @@ public sealed class FileManager : IFileManager
             Trace.WriteLine(exception);
             return false;
         }
+    }
+
+    /// <summary>
+    ///  Builds the <c>file://</c> address of an absolute path by percent-encoding the UTF-8 bytes of everything but
+    ///  letters, digits, <c>-._~</c> and the separators. <see cref="Uri"/> is not used: it decodes a valid <c>%41</c>
+    ///  in a file name, which would then name another file.
+    /// </summary>
+    /// <param name="fullPath">The absolute path.</param>
+    public static string ToFileUri(string fullPath)
+    {
+        System.Text.StringBuilder builder = new("file://");
+        if (!fullPath.StartsWith('/'))
+        {
+            builder.Append('/');
+        }
+
+        foreach (byte value in System.Text.Encoding.UTF8.GetBytes(fullPath))
+        {
+            if (value is (>= (byte)'a' and <= (byte)'z') or (>= (byte)'A' and <= (byte)'Z') or (>= (byte)'0' and <= (byte)'9')
+                or (byte)'-' or (byte)'.' or (byte)'_' or (byte)'~' or (byte)'/')
+            {
+                builder.Append((char)value);
+            }
+            else
+            {
+                builder.Append('%').Append(value.ToString("X2", System.Globalization.CultureInfo.InvariantCulture));
+            }
+        }
+
+        return builder.ToString();
     }
 
     /// <inheritdoc/>

@@ -211,7 +211,7 @@ public sealed class AppStartup : IDisposable
         }
 
         FormBrowse window = new(_environment);
-        FormBrowseViewModel viewModel = new(Dialogs, CreateAboutViewModel, _messageBoxes, BrowseSettings ?? new AppBrowseSettings(), OpenRepository(Command.WorkingDirectory));
+        FormBrowseViewModel viewModel = new(Dialogs, CreateAboutViewModel, _messageBoxes, BrowseSettings ?? new AppBrowseSettings(), OpenRepository(Command.WorkingDirectory), FileManager);
         FormBrowse.Localize(window, viewModel, localizer);
         window.DataContext = viewModel;
         window.RestorePosition(WindowPositions ?? new WindowPositionStore(Path.Join(AppSettings.LocalApplicationDataPath.Value!, WindowPositionStore.FileName)));

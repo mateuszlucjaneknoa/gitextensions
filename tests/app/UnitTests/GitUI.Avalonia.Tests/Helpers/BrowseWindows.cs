@@ -22,6 +22,9 @@ public sealed class BrowseWindows
     /// <summary>Gets the message boxes the window's view model uses.</summary>
     public IMessageBoxService MessageBoxes { get; } = Substitute.For<IMessageBoxService>();
 
+    /// <summary>Gets the file manager the window's view model uses (fake; opening a folder succeeds unless a test says otherwise).</summary>
+    public IFileManager FileManager { get; } = CreateFileManager();
+
     /// <summary>Gets the dialogs the window's view model uses.</summary>
     public IDialogService Dialogs { get; } = Substitute.For<IDialogService>();
 
@@ -33,6 +36,13 @@ public sealed class BrowseWindows
 
     /// <summary>Gets the view model of the opened window.</summary>
     public FormBrowseViewModel? ViewModel { get; private set; }
+
+    private static IFileManager CreateFileManager()
+    {
+        IFileManager fileManager = Substitute.For<IFileManager>();
+        fileManager.OpenFolderAsync(Arg.Any<string>()).Returns(Task.FromResult(true));
+        return fileManager;
+    }
 
     /// <summary>Pumps the dispatcher a fixed number of passes (no clock).</summary>
     public static void Pump()
@@ -47,7 +57,7 @@ public sealed class BrowseWindows
     public FormBrowse Open(DesktopEnvironment environment, BrowseRepository? repository, string? translation = null, bool show = true)
     {
         FormBrowse window = new(environment);
-        FormBrowseViewModel viewModel = new(Dialogs, () => throw new InvalidOperationException("No About box here."), MessageBoxes, Settings, repository);
+        FormBrowseViewModel viewModel = new(Dialogs, () => throw new InvalidOperationException("No About box here."), MessageBoxes, Settings, repository, FileManager);
         FormBrowse.Localize(window, viewModel, new ViewLocalizer(environment, () => translation));
         window.DataContext = viewModel;
         if (show)

@@ -1,4 +1,4 @@
-using GitCommands.Settings;
+﻿using GitCommands.Settings;
 using GitUI.Avalonia.Platform;
 using GitUI.Avalonia.Services;
 
@@ -42,11 +42,10 @@ public class FileManagerTests
     {
         FakeBus bus = new((_, _) => Task.CompletedTask);
 
-        bool result = await Create(DesktopPlatform.Linux, bus).ShowInFolderAsync("/tmp/a b/#x%y.txt");
+        bool result = await Create(DesktopPlatform.Linux, bus).ShowInFolderAsync("/tmp/a b/#x%41.txt");
 
         result.Should().BeTrue();
-        bus.Uris.Should().Equal(new Uri("/tmp/a b/#x%y.txt").AbsoluteUri);
-        bus.Uris[0].Should().Be("file:///tmp/a%20b/%23x%25y.txt");
+        bus.Uris.Should().Equal("file:///tmp/a%20b/%23x%2541.txt");
         _revealed.Should().BeEmpty();
     }
 
@@ -102,4 +101,21 @@ public class FileManagerTests
         bus.Calls.Should().Be(0);
         _revealed.Should().Equal((platform, "/tmp/f.txt"));
     }
+
+    [TestCase("/tmp/f%41.txt", "file:///tmp/f%2541.txt")]
+    [TestCase("/tmp/zażółć.txt", "file:///tmp/za%C5%BC%C3%B3%C5%82%C4%87.txt")]
+    [TestCase("/tmp/a?b&c=d'e.txt", "file:///tmp/a%3Fb%26c%3Dd%27e.txt")]
+    [TestCase("/tmp/-._~/x", "file:///tmp/-._~/x")]
+    public void ToFileUri_percent_encodes_the_utf8_bytes_and_escapes_percent(string path, string expected)
+        => FileManager.ToFileUri(path).Should().Be(expected);
+
+    [TestCase("org.freedesktop.DBus.Error.ServiceUnknown", true)]
+    [TestCase("org.freedesktop.DBus.Error.NameHasNoOwner", true)]
+    [TestCase("org.freedesktop.DBus.Error.Spawn.ExecFailed", true)]
+    [TestCase("org.freedesktop.DBus.Error.Spawn.ChildExited", true)]
+    [TestCase("org.freedesktop.DBus.Error.Spawn.ServiceNotFound", true)]
+    [TestCase("org.freedesktop.DBus.Error.AccessDenied", false)]
+    [TestCase(null, false)]
+    public void IsServiceMissingError_classifies_activation_failures_as_missing(string? errorName, bool expected)
+        => DBusFileManagerBus.IsServiceMissingError(errorName).Should().Be(expected);
 }

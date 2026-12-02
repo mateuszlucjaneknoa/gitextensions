@@ -37,13 +37,13 @@ public sealed class FormBrowseShellAcceptanceTests
     // Menu-bar items that already do their WinForms job instead of saying "not ported".
     private static readonly HashSet<string> _portedMenuItems = new(StringComparer.Ordinal)
     {
-        "aboutToolStripMenuItem", "exitToolStripMenuItem", "closeToolStripMenuItem",
+        "aboutToolStripMenuItem", "exitToolStripMenuItem", "closeToolStripMenuItem", "fileExplorerToolStripMenuItem",
     };
 
     // Window commands that act without a message (focus, layout, close the repository; Exit is not wired in BrowseWindows).
     private static readonly HashSet<string> _silentCommands = new(StringComparer.Ordinal)
     {
-        "CloseRepository", "ToggleLeftPanel", nameof(FormBrowseMenuShortcut.Exit), "FocusRevisionGrid", "FocusLeftPanel", "FocusFilter",
+        "CloseRepository", "ToggleLeftPanel", nameof(FormBrowseMenuShortcut.Exit), nameof(FormBrowseMenuShortcut.FileExplorer), "FocusRevisionGrid", "FocusLeftPanel", "FocusFilter",
         "FocusCommitInfo", "FocusDiff", "FocusFileTree", "FocusGpgInfo", "FocusNextTab", "FocusPrevTab",
     };
 

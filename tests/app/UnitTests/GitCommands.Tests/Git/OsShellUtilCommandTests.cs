@@ -1,4 +1,4 @@
-using GitCommands;
+﻿using GitCommands;
 using GitCommands.Settings;
 
 namespace GitCommandsTests.Git;
@@ -14,7 +14,13 @@ public class OsShellUtilCommandTests
 
         public bool Disposed { get; private set; }
 
-        public Task WaitForExitAsync(CancellationToken cancellationToken) => wait.WaitAsync(cancellationToken);
+        public CancellationToken WaitToken { get; private set; }
+
+        public Task WaitForExitAsync(CancellationToken cancellationToken)
+        {
+            WaitToken = cancellationToken;
+            return wait.WaitAsync(cancellationToken);
+        }
 
         public void Dispose() => Disposed = true;
     }
@@ -102,9 +108,11 @@ public class OsShellUtilCommandTests
 
         bool result = await OsShellUtil.RunAsync(command, _ => process, ShortTimeout);
 
-        // The interface has no way to kill the process; the wait token is only the timeout, so the child is not cancelled.
+        // IShellProcess has no Kill and the starter takes no token, so "never killed" holds by construction and cannot
+        // be asserted. What is checked: the wait was abandoned by its timeout token alone, and the handle was released.
         result.Should().BeTrue();
-        never.Task.IsCompleted.Should().BeFalse();
+        process.WaitToken.IsCancellationRequested.Should().BeTrue();
+        process.Disposed.Should().BeTrue();
     }
 
     [Test]
