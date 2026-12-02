@@ -17,7 +17,7 @@
   <!-- The Designer ClientSize is the minimum (design §3); with SizeToContent it is set on the content. -->
   <DockPanel MinWidth="601" MinHeight="318">
     <StackPanel x:Name="flowLayoutPanel1" DockPanel.Dock="Left" Width="157" Orientation="Vertical">
-      <Image x:Name="logoPictureBox" Width="128" Height="128" Margin="12" Stretch="Uniform"
+      <Image x:Name="logoPictureBox" Width="128" Height="128" Margin="12" HorizontalAlignment="Left" Stretch="Uniform"
              Source="avares://GitUI.Avalonia/Resources/Logo/git-extensions-logo-256px.png" />
       <TextBlock x:Name="label2" Margin="12,4" MaxWidth="133" TextAlignment="Center" TextWrapping="Wrap"
                  HorizontalAlignment="Center" Text="Git Extensions is open source. Get involved!" />

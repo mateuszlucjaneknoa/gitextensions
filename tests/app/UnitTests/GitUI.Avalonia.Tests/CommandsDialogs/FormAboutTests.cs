@@ -277,4 +277,33 @@ public sealed class FormAboutTests
         ((string?)Named<HyperlinkButton>(about, "_NO_TRANSLATE_ThanksTo").Content).Should().StartWith(string.Format(Expected("_thanksToContributors"), count));
         Expected("label2").Should().NotBe("Git Extensions is open source. Get involved!");
     }
+
+    [AvaloniaTest]
+    public void The_logo_should_be_at_the_Designer_margin_of_12()
+    {
+        FormAbout about = OpenAbout();
+
+        Named<Image>(about, "logoPictureBox").TranslatePoint(default, about)!.Value.Should().Be(new Point(12, 12));
+    }
+
+    [AvaloniaTest]
+    [TestCase("light")]
+    [TestCase("dark")]
+    public void Contributors_tab_headers_should_be_ControlText_in_the_UI_size(string themeName)
+    {
+        // GE-007-UX1 (design §5.8): not the Simple theme's GrayText at 16 px; the shared style also covers the main window.
+        ThemeSettings theme = AppThemes.Pin(new ThemeId(themeName, isBuiltin: true));
+        FormAbout about = OpenAbout();
+        Click(about, Named<HyperlinkButton>(about, "_NO_TRANSLATE_ThanksTo"));
+        FormContributors contributors = _opened.OfType<FormContributors>().Single();
+
+        foreach (TabItem tab in contributors.GetLogicalDescendants().OfType<TabItem>())
+        {
+            ((global::Avalonia.Media.ISolidColorBrush)tab.Foreground!).Color.Should().Be(GitUI.Avalonia.Theming.AppResources.ToMedia(GitUI.Theming.ThemeSystemColors.Resolve(theme, KnownColor.ControlText)));
+            tab.FontSize.Should().Be((double)global::Avalonia.Application.Current!.Resources[GitUI.Avalonia.Theming.AppResources.UiFontSizeKey]!);
+            tab.Bounds.Height.Should().BeGreaterThanOrEqualTo(21);
+        }
+
+        Screenshots.Save(contributors, $"GE-007-FormContributors-linux-{themeName}-tabs");
+    }
 }

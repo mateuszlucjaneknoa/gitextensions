@@ -3,7 +3,7 @@
 namespace GitUI.Avalonia.Theming;
 
 /// <summary>
-///  Per-state colours of the primitives from the design sheets (<c>.scrum/design/tokens.css</c>, §5.1–§5.4, §3.1):
+///  Per-state colours of the primitives from the design sheets (<c>.scrum/design/tokens.css</c>, §3.1, §5.1–§5.4, §5.8):
 ///  WinForms' stock rendering of buttons, inputs, check boxes and the dialog footer, in light and dark.
 /// </summary>
 internal sealed record ControlTokens(
@@ -27,7 +27,11 @@ internal sealed record ControlTokens(
     DrawingColor CheckGlyphDisabled,
     DrawingColor DialogFooterBackground,
     DrawingColor DialogFooterDivider,
-    DrawingColor Link)
+    DrawingColor Link,
+    DrawingColor TabBackground,
+    DrawingColor TabBackgroundHover,
+    DrawingColor TabBackgroundSelected,
+    DrawingColor TabBorder)
 {
     /// <summary>Gets the light values (light, light+).</summary>
     public static ControlTokens Light { get; } = new(
@@ -51,7 +55,11 @@ internal sealed record ControlTokens(
         CheckGlyphDisabled: Hex(0xbcbcbc),
         DialogFooterBackground: Hex(0xe6e6e6),
         DialogFooterDivider: Hex(0xdadada),
-        Link: Hex(0x0000ff));
+        Link: Hex(0x0000ff),
+        TabBackground: Hex(0xf0f0f0),
+        TabBackgroundHover: Hex(0xd8eaf9),
+        TabBackgroundSelected: Hex(0xffffff),
+        TabBorder: Hex(0xd9d9d9));
 
     /// <summary>Gets the dark values (dark, dark+).</summary>
     public static ControlTokens Dark { get; } = new(
@@ -75,7 +83,11 @@ internal sealed record ControlTokens(
         CheckGlyphDisabled: Hex(0x5a5a5a),
         DialogFooterBackground: Hex(0x252525),
         DialogFooterDivider: Hex(0x373737),
-        Link: Hex(0x6b9bff));
+        Link: Hex(0x6b9bff),
+        TabBackground: Hex(0x202020),
+        TabBackgroundHover: Hex(0x2e2e2e),
+        TabBackgroundSelected: Hex(0x323232),
+        TabBorder: Hex(0x4a4a4a));
 
     private static DrawingColor Hex(int rgb) => DrawingColor.FromArgb((rgb >> 16) & 0xff, (rgb >> 8) & 0xff, rgb & 0xff);
 }

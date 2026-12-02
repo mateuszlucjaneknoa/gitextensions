@@ -138,6 +138,18 @@ public static class AppResources
     /// <summary>Resource key <c>GE.Link.Foreground</c> (a brush): link text, at least 4.5:1 on Control (§5.4, R9).</summary>
     public const string LinkForegroundKey = "GE.Link.Foreground";
 
+    /// <summary>Resource key <c>GE.Tab.Background</c> (a brush): tab header (§5.8).</summary>
+    public const string TabBackgroundKey = "GE.Tab.Background";
+
+    /// <summary>Resource key <c>GE.Tab.BackgroundHover</c> (a brush): tab header under the pointer.</summary>
+    public const string TabBackgroundHoverKey = "GE.Tab.BackgroundHover";
+
+    /// <summary>Resource key <c>GE.Tab.BackgroundSelected</c> (a brush): selected tab header and page.</summary>
+    public const string TabBackgroundSelectedKey = "GE.Tab.BackgroundSelected";
+
+    /// <summary>Resource key <c>GE.Tab.Border</c> (a brush): tab header and page border.</summary>
+    public const string TabBorderKey = "GE.Tab.Border";
+
     /// <summary>Resource key of the PanelBackground brush (dialog content panels).</summary>
     public const string PanelBackgroundKey = AppColorPrefix + nameof(AppColor.PanelBackground);
 
@@ -270,6 +282,11 @@ public static class AppResources
         Brush(CheckGlyphDisabledKey, tokens.CheckGlyphDisabled);
         Brush(DialogFooterBackgroundKey, tokens.DialogFooterBackground);
         Brush(DialogFooterDividerKey, tokens.DialogFooterDivider);
+
+        Brush(TabBackgroundKey, tokens.TabBackground);
+        Brush(TabBackgroundHoverKey, tokens.TabBackgroundHover);
+        Brush(TabBackgroundSelectedKey, tokens.TabBackgroundSelected);
+        Brush(TabBorderKey, Border(tokens.TabBorder));
 
         // Links always pass through the contrast check against their background, as WinForms ThemeFix did (R9).
         Brush(LinkForegroundKey, ContrastAdjuster.EnsureContrast(tokens.Link, control, highContrast ? ContrastAdjuster.NormalTextRatio : ContrastAdjuster.SecondaryTextRatio));
