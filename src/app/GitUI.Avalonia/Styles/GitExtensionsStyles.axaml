@@ -244,7 +244,7 @@
     §6.1 Focus indicator: a 1 px dotted rectangle in ControlText (token ge-focus-color; adjusted with high contrast, D45),
     drawn on pixel centres so it stays crisp. Text inputs show the accent border instead.
   -->
-  <Style Selector="Button, ToggleButton, SplitButton, DropDownButton, HyperlinkButton, TabItem, Border">
+  <Style Selector="Button, ToggleButton, SplitButton, DropDownButton, HyperlinkButton, TabItem, Border.focusable">
     <Setter Property="FocusAdorner">
       <FocusAdornerTemplate>
         <Rectangle Stroke="{DynamicResource GE.Focus.Stroke}" StrokeThickness="1" StrokeDashArray="1,1" StrokeDashOffset="0.5" Margin="1,1,2,2">

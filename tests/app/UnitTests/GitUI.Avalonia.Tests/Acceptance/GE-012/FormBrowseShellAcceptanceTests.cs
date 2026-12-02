@@ -856,7 +856,7 @@ public sealed class FormBrowseShellAcceptanceTests
             stops.Add(Focused(window));
         }
 
-        stops.Should().NotContain(stop => stop is MenuItem || ToolbarKeyboard.ToolbarOf(stop) != null);
+        stops.Should().NotContain(stop => stop is MenuItem || ToolStrip.Of(stop) != null);
         stops.Should().Contain(window.RevisionGrid, "Tab cycles back to the grid");
     }
 

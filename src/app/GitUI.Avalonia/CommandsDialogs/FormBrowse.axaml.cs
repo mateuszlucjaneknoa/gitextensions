@@ -214,8 +214,10 @@ public partial class FormBrowse : Window
 
         // macOS: the menu is the global menu bar (D21); see ExportMacOSMenu.
         mainMenuStrip.IsVisible = !environment.IsMacOS;
-        _hotkeys = new HotkeyDispatcher(this, environment);
-        _ = new ToolbarKeyboard(this, mainMenuStrip, [ToolStripMain, ToolStripFilters, ToolStripScripts]);
+
+        // In menu mode or in a toolbar, the cycle's Ctrl+Tab wins over the FocusNextTab hotkey.
+        MenuToolbarCycle cycle = new(this, environment.IsMacOS ? null : mainMenuStrip);
+        _hotkeys = new HotkeyDispatcher(this, environment) { LeavesTabKey = cycle.Takes };
 
         foreach ((string name, string file) in _menuIcons)
         {

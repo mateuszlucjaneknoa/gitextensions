@@ -30,10 +30,23 @@ public sealed class HotkeyDispatcher
 
         // Bubbling and not for handled events: a control that used the key (a text box's Ctrl+A) wins.
         root.AddHandler(InputElement.KeyDownEvent, OnKeyDown, RoutingStrategies.Bubble);
+
+        // The focus navigation takes Tab with any modifier before the bubbling phase reaches the window, so the hotkeys on
+        // Tab (Ctrl+Tab / Ctrl+Shift+Tab, next and previous tab) run while tunnelling (GE-012-D17).
+        root.AddHandler(InputElement.KeyDownEvent, OnTabKeyDown, RoutingStrategies.Tunnel);
     }
 
     /// <summary>Gets or sets the commands the macOS native menu runs; the dispatcher leaves them to it on macOS.</summary>
     public IReadOnlySet<Enum> HandledByNativeMenu { get; set; } = new HashSet<Enum>();
+
+    /// <summary>
+    ///  Gets or sets which keys on Tab the dispatcher leaves to another handler of the window (the menu/toolbar cycle's
+    ///  Ctrl+Tab), whatever order the tunnelling handlers run in.
+    /// </summary>
+    public Func<KeyEventArgs, bool>? LeavesTabKey { get; set; }
+
+    /// <summary>Raised when a hotkey ran, with its command.</summary>
+    public event EventHandler<Enum>? Dispatched;
 
     /// <summary>Gets the hotkeys of <paramref name="control"/>.</summary>
     public static HotkeySet? GetHotkeys(Control control) => control.GetValue(HotkeysProperty);
@@ -60,11 +73,25 @@ public sealed class HotkeyDispatcher
                     return false;
                 }
 
-                return binding.Execute();
+                bool handled = binding.Execute();
+                if (handled)
+                {
+                    Dispatched?.Invoke(this, binding.Command);
+                }
+
+                return handled;
             }
         }
 
         return false;
+    }
+
+    private void OnTabKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (!e.Handled && e.Key == Key.Tab && e.KeyModifiers != KeyModifiers.None && LeavesTabKey?.Invoke(e) != true && Dispatch(e))
+        {
+            e.Handled = true;
+        }
     }
 
     private void OnKeyDown(object? sender, KeyEventArgs e)

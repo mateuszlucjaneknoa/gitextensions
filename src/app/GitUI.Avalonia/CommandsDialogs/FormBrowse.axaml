@@ -294,7 +294,7 @@
 
       <Grid x:Name="MainSplitContainer" IsVisible="{Binding HasRepository, FallbackValue=False}" ColumnDefinitions="260,6,*">
         <Grid x:Name="LeftSplitContainer" Grid.Column="0" RowDefinitions="*,7,0" Background="{DynamicResource GE.AppColor.PanelBackground}">
-          <Border x:Name="repoObjectsTree" Grid.Row="0" Focusable="True" MinWidth="190" />
+          <Border x:Name="repoObjectsTree" Grid.Row="0" Classes="focusable" Focusable="True" MinWidth="190" />
           <GridSplitter Grid.Row="1" ResizeDirection="Rows" Background="Transparent" IsTabStop="False" />
           <Border x:Name="outputHistoryPanel" Grid.Row="2" />
         </Grid>
@@ -304,7 +304,7 @@
             <DockPanel x:Name="RevisionGridContainer" Grid.Column="0">
               <Border x:Name="notificationBarBisectInProgress" DockPanel.Dock="Top" IsVisible="False" />
               <Border x:Name="notificationBarGitActionInProgress" DockPanel.Dock="Top" IsVisible="False" />
-              <Border x:Name="RevisionGrid" Focusable="True" Background="{DynamicResource GE.Sys.Window}" />
+              <Border x:Name="RevisionGrid" Classes="focusable" Focusable="True" Background="{DynamicResource GE.Sys.Window}" />
             </DockPanel>
             <GridSplitter Grid.Column="1" ResizeDirection="Columns" Background="Transparent" IsTabStop="False" />
             <ContentControl x:Name="revisionInfoHost" Grid.Column="2" />
