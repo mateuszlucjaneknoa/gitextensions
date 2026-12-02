@@ -1,0 +1,78 @@
+﻿using DrawingColor = System.Drawing.Color;
+
+namespace GitUI.Avalonia.Theming;
+
+/// <summary>
+///  Per-state colours of the primitives from the design sheets (<c>.scrum/design/tokens.css</c>, §5.1–§5.3, §3.1):
+///  WinForms' stock rendering of buttons, inputs, check boxes and the dialog footer, in light and dark.
+/// </summary>
+internal sealed record ControlTokens(
+    DrawingColor ButtonBackground,
+    DrawingColor ButtonBorder,
+    DrawingColor ButtonBackgroundHover,
+    DrawingColor ButtonBorderHover,
+    DrawingColor ButtonBackgroundPressed,
+    DrawingColor ButtonBorderPressed,
+    DrawingColor ButtonBackgroundDisabled,
+    DrawingColor ButtonBorderDisabled,
+    DrawingColor ButtonTextDisabled,
+    DrawingColor ButtonBorderDefault,
+    DrawingColor InputBorder,
+    DrawingColor InputBorderHover,
+    DrawingColor InputBorderFocus,
+    DrawingColor InputBorderDisabled,
+    DrawingColor CheckBorder,
+    DrawingColor CheckBorderHover,
+    DrawingColor CheckGlyph,
+    DrawingColor CheckGlyphDisabled,
+    DrawingColor DialogFooterBackground,
+    DrawingColor DialogFooterDivider)
+{
+    /// <summary>Gets the light values (light, light+).</summary>
+    public static ControlTokens Light { get; } = new(
+        ButtonBackground: Hex(0xe1e1e1),
+        ButtonBorder: Hex(0xadadad),
+        ButtonBackgroundHover: Hex(0xe5f1fb),
+        ButtonBorderHover: Hex(0x0078d7),
+        ButtonBackgroundPressed: Hex(0xcce4f7),
+        ButtonBorderPressed: Hex(0x005499),
+        ButtonBackgroundDisabled: Hex(0xcccccc),
+        ButtonBorderDisabled: Hex(0xbfbfbf),
+        ButtonTextDisabled: Hex(0x838383),
+        ButtonBorderDefault: Hex(0x0078d7),
+        InputBorder: Hex(0x7a7a7a),
+        InputBorderHover: Hex(0x171717),
+        InputBorderFocus: Hex(0x0078d7),
+        InputBorderDisabled: Hex(0xcccccc),
+        CheckBorder: Hex(0x333333),
+        CheckBorderHover: Hex(0x0078d7),
+        CheckGlyph: Hex(0x333333),
+        CheckGlyphDisabled: Hex(0xbcbcbc),
+        DialogFooterBackground: Hex(0xe6e6e6),
+        DialogFooterDivider: Hex(0xdadada));
+
+    /// <summary>Gets the dark values (dark, dark+).</summary>
+    public static ControlTokens Dark { get; } = new(
+        ButtonBackground: Hex(0x333333),
+        ButtonBorder: Hex(0x9b9b9b),
+        ButtonBackgroundHover: Hex(0x454545),
+        ButtonBorderHover: Hex(0xc8c8c8),
+        ButtonBackgroundPressed: Hex(0x5a5a5a),
+        ButtonBorderPressed: Hex(0xc8c8c8),
+        ButtonBackgroundDisabled: Hex(0x2b2b2b),
+        ButtonBorderDisabled: Hex(0x4a4a4a),
+        ButtonTextDisabled: Hex(0x969696),
+        ButtonBorderDefault: Hex(0x2a80d2),
+        InputBorder: Hex(0x7a7a7a),
+        InputBorderHover: Hex(0xc8c8c8),
+        InputBorderFocus: Hex(0x2a80d2),
+        InputBorderDisabled: Hex(0x4a4a4a),
+        CheckBorder: Hex(0xc8c8c8),
+        CheckBorderHover: Hex(0x2a80d2),
+        CheckGlyph: Hex(0xffffff),
+        CheckGlyphDisabled: Hex(0x5a5a5a),
+        DialogFooterBackground: Hex(0x252525),
+        DialogFooterDivider: Hex(0x373737));
+
+    private static DrawingColor Hex(int rgb) => DrawingColor.FromArgb((rgb >> 16) & 0xff, (rgb >> 8) & 0xff, rgb & 0xff);
+}

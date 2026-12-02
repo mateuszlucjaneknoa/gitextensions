@@ -1,4 +1,6 @@
-﻿namespace GitCommands.DiffMergeTools;
+﻿using GitCommands.Settings;
+
+namespace GitCommands.DiffMergeTools;
 
 /// <summary>
 /// A dictionary of all configured diff/merge tools.
@@ -30,13 +32,20 @@ public static class RegisteredDiffMergeTools
     }
 
     /// <summary>
-    /// Gets the collection of all configured diff/merge tools.
+    /// Gets the diff/merge tools that exist on the current platform.
     /// </summary>
     public static IEnumerable<string> All(DiffMergeToolType toolType)
+        => All(toolType, SettingsDirectory.Current);
+
+    /// <summary>
+    /// Gets the diff/merge tools that exist on <paramref name="platform"/>.
+    /// </summary>
+    public static IEnumerable<string> All(DiffMergeToolType toolType, DesktopPlatform platform)
     {
         return RegisteredTools.Where(t =>
-                (t.Value.IsDiffTool && toolType == DiffMergeToolType.Diff) ||
-                (t.Value.IsMergeTool && toolType == DiffMergeToolType.Merge))
+                t.Value.IsSupportedOn(platform) &&
+                ((t.Value.IsDiffTool && toolType == DiffMergeToolType.Diff) ||
+                 (t.Value.IsMergeTool && toolType == DiffMergeToolType.Merge)))
             .Select(t => t.Key);
     }
 

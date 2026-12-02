@@ -9,6 +9,9 @@ internal sealed class P4Merge : DiffMergeTool
     public override string MergeCommand => "\"$BASE\" \"$LOCAL\" \"$REMOTE\" \"$MERGED\"";
 
     /// <inheritdoc />
+    public override IEnumerable<string> MacOSExecutablePaths => ["/Applications/p4merge.app/Contents/Resources/launchp4merge"];
+
+    /// <inheritdoc />
     public override string Name => "p4merge";
 
     /// <inheritdoc />

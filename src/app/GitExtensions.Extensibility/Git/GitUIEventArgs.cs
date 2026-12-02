@@ -2,14 +2,21 @@
 
 namespace GitExtensions.Extensibility.Git;
 
+/// <summary>
+///  Arguments of the plugin and UI events.
+/// </summary>
+/// <remarks>
+///  The events are synchronous. Handlers of the <c>Pre*</c> events may set <see cref="CancelEventArgs.Cancel"/>,
+///  but must not show UI, because they cannot await it.
+/// </remarks>
 public class GitUIEventArgs : CancelEventArgs
 {
     private readonly IFilteredGitRefsProvider _getRefs;
 
-    public GitUIEventArgs(IWin32Window? ownerForm, IGitUICommands gitUICommands, Lazy<IReadOnlyList<IGitRef>>? getRefs = null)
+    public GitUIEventArgs(object? owner, IGitUICommands gitUICommands, Lazy<IReadOnlyList<IGitRef>>? getRefs = null)
         : base(cancel: false)
     {
-        OwnerForm = ownerForm;
+        Owner = owner;
         GitUICommands = gitUICommands;
         if (getRefs is null)
         {
@@ -23,7 +30,10 @@ public class GitUIEventArgs : CancelEventArgs
 
     public IGitUICommands GitUICommands { get; }
 
-    public IWin32Window? OwnerForm { get; }
+    /// <summary>
+    ///  Gets the opaque owner window provided by the front end. It is only passed back to host services.
+    /// </summary>
+    public object? Owner { get; }
 
     public IGitModule GitModule => GitUICommands.Module;
 

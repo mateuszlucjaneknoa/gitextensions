@@ -20,12 +20,14 @@ public class FullPathResolverTests
         _resolver.Resolve(path).Should().BeNull();
     }
 
+    [Platform(Include = "Win", Reason = "Uses Windows path syntax (drive letters, backslashes, UNC or WSL paths)")]
     [TestCase(@"c:\")]
     public void Resolve_should_return_original_path_if_rooted(string? path)
     {
         _resolver.Resolve(path).Should().Be(path);
     }
 
+    [Platform(Include = "Win", Reason = "Uses Windows path syntax (drive letters, backslashes, UNC or WSL paths)")]
     [TestCase(@"folder\", 10000)]
     public void Resolve_should_return_long_full_path(string dir, int repeats)
     {
@@ -33,6 +35,7 @@ public class FullPathResolverTests
         _resolver.Resolve(path).Should().Be($"{_workingDir}\\{path}");
     }
 
+    [Platform(Include = "Win", Reason = "Uses Windows path syntax (drive letters, backslashes, UNC or WSL paths)")]
     [TestCase(@"file")]
     [TestCase("folder\\folder\\folder\\folder\\folder\\folder\\folder\\folder\\folder\\filename.txt")]
     [TestCase("folder\\folder\\folder\\folder\\folder\\folder\\folder\\folder\\folder#\\filename.txt")]
@@ -42,12 +45,14 @@ public class FullPathResolverTests
         _resolver.Resolve(path).Should().Be($"{_workingDir}\\{path}");
     }
 
+    [Platform(Include = "Win", Reason = "Uses Windows path syntax (drive letters, backslashes, UNC or WSL paths)")]
     [TestCase("drivers/gpu/drm/nouveau/nvkm/subdev/i2c/aux.c")]
     public void Resolve_handles_system_filenames(string? path)
     {
         _resolver.Resolve(path).Should().Be($"{_workingDir}\\{path!.Replace("/", "\\")}");
     }
 
+    [Platform(Include = "Win", Reason = "Uses Windows path syntax (drive letters, backslashes, UNC or WSL paths)")]
     [TestCase(@"C:\dev\repo")]
     [TestCase(@"C:\dev\repo\")]
     [TestCase(@"C:\dev\repo/")]
@@ -58,6 +63,7 @@ public class FullPathResolverTests
         resolver.Resolve("file.txt").Should().Be(Path.Combine(workingDir!, "file.txt").Replace("/", "\\"));
     }
 
+    [Platform(Include = "Win", Reason = "Uses Windows path syntax (drive letters, backslashes, UNC or WSL paths)")]
     [TestCase(null)]
     [TestCase("")]
     [TestCase(" ")]
@@ -65,5 +71,45 @@ public class FullPathResolverTests
     {
         FullPathResolver resolver = new(() => workingDir!);
         resolver.Resolve("file.txt").Should().Be(Path.Combine(Environment.CurrentDirectory, "file.txt").Replace("/", "\\"));
+    }
+
+    // POSIX twins of the Windows-only tests above: the same resolution with POSIX paths.
+    private const string PosixWorkingDir = "/dev/repo";
+
+    [Platform(Exclude = "Win", Reason = "POSIX twin of a Windows-only test")]
+    [TestCase("folder/", 10000)]
+    public void Resolve_should_return_long_full_path_posix(string dir, int repeats)
+    {
+        FullPathResolver resolver = new(() => PosixWorkingDir);
+        string path = string.Concat(Enumerable.Repeat(dir, repeats)) + "filename.txt";
+        resolver.Resolve(path).Should().Be($"{PosixWorkingDir}/{path}");
+    }
+
+    [Platform(Exclude = "Win", Reason = "POSIX twin of a Windows-only test")]
+    [TestCase("drivers/gpu/drm/nouveau/nvkm/subdev/i2c/aux.c")]
+    public void Resolve_handles_system_filenames_posix(string? path)
+    {
+        FullPathResolver resolver = new(() => PosixWorkingDir);
+        resolver.Resolve(path).Should().Be($"{PosixWorkingDir}/{path}");
+    }
+
+    [Platform(Exclude = "Win", Reason = "POSIX twin of a Windows-only test")]
+    [TestCase("/dev/repo", "/dev/repo/file.txt")]
+    [TestCase("/dev/repo/", "/dev/repo/file.txt")]
+    [TestCase("/dev/c#/repo/", "/dev/c#/repo/file.txt")]
+    public void Resolve_combines_paths_posix(string workingDir, string expected)
+    {
+        FullPathResolver resolver = new(() => workingDir);
+        resolver.Resolve("file.txt").Should().Be(expected);
+    }
+
+    [Platform(Exclude = "Win", Reason = "POSIX twin of a Windows-only test")]
+    [TestCase(null)]
+    [TestCase("")]
+    [TestCase(" ")]
+    public void Resolve_does_not_throw_on_invalid_workingDir_posix(string? workingDir)
+    {
+        FullPathResolver resolver = new(() => workingDir!);
+        resolver.Resolve("file.txt").Should().Be(Path.Combine(Environment.CurrentDirectory, "file.txt"));
     }
 }

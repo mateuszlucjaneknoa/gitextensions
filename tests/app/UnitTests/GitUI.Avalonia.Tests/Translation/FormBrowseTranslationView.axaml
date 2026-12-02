@@ -1,0 +1,26 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="GitUI.AvaloniaTests.Translation.FormBrowseTranslationView">
+  <!-- A test-only view: its x:Names are FormBrowse control names from the WinForms app, so German.xlf has their keys. -->
+  <DockPanel>
+    <Menu DockPanel.Dock="Top">
+      <MenuItem x:Name="helpToolStripMenuItem" Header="_Help">
+        <MenuItem x:Name="aboutToolStripMenuItem" Header="_About" />
+      </MenuItem>
+    </Menu>
+    <Button x:Name="RefreshButton" DockPanel.Dock="Top" ToolTip.Tip="Refresh">
+      <TextBlock Text="⟳" />
+    </Button>
+    <TabControl>
+      <TabItem x:Name="CommitInfoTabPage" Header="Commit">
+        <TextBlock Text="Commit details">
+          <TextBlock.ContextMenu>
+            <ContextMenu>
+              <MenuItem x:Name="exitToolStripMenuItem" Header="E_xit" />
+            </ContextMenu>
+          </TextBlock.ContextMenu>
+        </TextBlock>
+      </TabItem>
+    </TabControl>
+  </DockPanel>
+</UserControl>

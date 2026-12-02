@@ -51,7 +51,11 @@ public class RecentRepoSplitter
     public bool SortRecentRepos { get; set; }
     public int RecentReposComboMinWidth { get; set; }
 
-    public Font? MeasureFont { get; set; }
+    /// <summary>
+    ///  Gets or sets the function that measures the width of a caption in pixels, provided by the front end.
+    ///  Without it, paths are shortened as if no minimum width was set.
+    /// </summary>
+    public Func<string, int>? MeasureTextWidth { get; set; }
 
     public RecentRepoSplitter()
     {
@@ -447,7 +451,7 @@ public class RecentRepoSplitter
             // if fixed width is not set then short as in pull request vccp's example
             // full "E:\CompanyName\Projects\git\ProductName\Sources\RepositoryName\WorkingDirName"
             // short "E:\CompanyName\...\RepositoryName\WorkingDirName"
-            if (RecentReposComboMinWidth == 0)
+            if (RecentReposComboMinWidth == 0 || MeasureTextWidth is null)
             {
                 ShortenPathWithCompany(0);
             }
@@ -456,16 +460,16 @@ public class RecentRepoSplitter
             // so we'll see "E:\Compa...toryName\WorkingDirName" and "E:\...\WorkingDirName" at the end.
             else
             {
-                SizeF captionSize;
+                int captionWidth;
                 bool canShorten;
                 int skipCount = 0;
                 do
                 {
                     canShorten = ShortenPath(skipCount);
                     skipCount++;
-                    captionSize = TextRenderer.MeasureText(repoInfo.Caption, MeasureFont);
+                    captionWidth = MeasureTextWidth(repoInfo.Caption!);
                 }
-                while (captionSize.Width > RecentReposComboMinWidth - 10 && canShorten);
+                while (captionWidth > RecentReposComboMinWidth - 10 && canShorten);
             }
         }
 

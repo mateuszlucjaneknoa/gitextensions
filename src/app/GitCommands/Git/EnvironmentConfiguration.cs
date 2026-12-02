@@ -39,15 +39,19 @@ public static class EnvironmentConfiguration
         // HOME variable
         Env.SetEnvironmentVariable("HOME", ComputeHomeLocation());
 
-        // TERM variable
-
-        // to prevent from leaking processes see issue #1092 for details
-        Env.SetEnvironmentVariable("TERM", "msys");
-
-        // Force a non-empty DISPLAY so ssh uses SSH_ASKPASS if it has no terminal
-        if (string.IsNullOrEmpty(Env.GetEnvironmentVariable("DISPLAY")))
+        if (OperatingSystem.IsWindows())
         {
-            Env.SetEnvironmentVariable("DISPLAY", ":");
+            // TERM variable: to prevent from leaking processes see issue #1092 for details.
+            // Git for Windows only; on Linux and macOS the user's terminal type is kept.
+            Env.SetEnvironmentVariable("TERM", "msys");
+
+            // Force a non-empty DISPLAY so ssh uses SSH_ASKPASS if it has no terminal.
+            // On Linux and macOS DISPLAY belongs to the desktop session; a fake value would break X11 tools
+            // such as meld or kdiff3, and SSH_ASKPASS_REQUIRE=force below makes ssh use the askpass anyway.
+            if (string.IsNullOrEmpty(Env.GetEnvironmentVariable("DISPLAY")))
+            {
+                Env.SetEnvironmentVariable("DISPLAY", ":");
+            }
         }
 
         // SSH_ASKPASS variable

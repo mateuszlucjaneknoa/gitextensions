@@ -5,6 +5,10 @@
 ///  A plugin implementing this interface **must** have the `Export` attribute declared this way:
 ///  [Export(typeof(IRepositoryHostPlugin))]
 /// </summary>
+/// <remarks>
+///  The host builds the plugin's "View in" menu from <see cref="IGitPlugin.Name"/>, <see cref="IGitPlugin.Icon"/>,
+///  <see cref="GetHostedRemotesForModule"/> and <see cref="IHostedRemote.GetBlameUrl"/>.
+/// </remarks>
 public interface IRepositoryHostPlugin : IGitPlugin
 {
     IReadOnlyList<IHostedRepository> SearchForRepository(string search);
@@ -12,8 +16,6 @@ public interface IRepositoryHostPlugin : IGitPlugin
     IHostedRepository GetRepository(string user, string repositoryName);
 
     IReadOnlyList<IHostedRepository> GetMyRepos();
-
-    void ConfigureContextMenu(ContextMenuStrip contextMenu);
 
     bool ConfigurationOk { get; }
 

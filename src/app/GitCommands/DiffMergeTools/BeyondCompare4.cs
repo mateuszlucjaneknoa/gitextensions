@@ -6,6 +6,9 @@ internal sealed class BeyondCompare4 : DiffMergeTool
     public override string ExeFileName => OperatingSystem.IsWindows() ? "bcomp.exe" : "bcompare";
 
     /// <inheritdoc />
+    public override IEnumerable<string> MacOSExecutablePaths => ["/Applications/Beyond Compare.app/Contents/MacOS/bcomp"];
+
+    /// <inheritdoc />
     public override string Name => "bc";
 
     /// <inheritdoc />

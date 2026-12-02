@@ -1,0 +1,24 @@
+{
+  "solution": {
+    "path": "GitExtensions.slnx",
+    "projects": [
+      "src/app/GitCommands/GitCommands.csproj",
+      "src/app/GitExtensions.Analyzers.CSharp/GitExtensions.Analyzers.CSharp.csproj",
+      "src/app/GitExtensions.Extensibility/GitExtensions.Extensibility.csproj",
+      "src/app/GitExtUtils/GitExtUtils.csproj",
+      "src/app/GitExtensions.Avalonia/GitExtensions.Avalonia.csproj",
+      "src/app/GitUI.Avalonia/GitUI.Avalonia.csproj",
+      "src/app/GitUI.Core/GitUI.Core.csproj",
+      "src/app/ResourceManager/ResourceManager.csproj",
+      "src/plugins/GitUIPluginInterfaces/GitUIPluginInterfaces.csproj",
+      "tests/CommonTestUtils/CommonTestUtils.csproj",
+      "tests/app/UnitTests/GitCommands.Tests/GitCommands.Tests.csproj",
+      "tests/app/UnitTests/GitExtensions.Extensibility.Tests/GitExtensions.Extensibility.Tests.csproj",
+      "tests/app/UnitTests/GitExtUtils.Tests/GitExtUtils.Tests.csproj",
+      "tests/app/UnitTests/GitUI.Avalonia.Tests/GitUI.Avalonia.Tests.csproj",
+      "tests/app/UnitTests/GitUI.Core.Tests/GitUI.Core.Tests.csproj",
+      "tests/app/UnitTests/ResourceManager.Tests/ResourceManager.Tests.csproj",
+      "tests/plugins/UnitTests/GitUIPluginInterfaces.Tests/GitUIPluginInterfaces.Tests.csproj"
+    ]
+  }
+}

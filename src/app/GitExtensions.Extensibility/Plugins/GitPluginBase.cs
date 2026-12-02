@@ -10,7 +10,7 @@ public abstract class GitPluginBase : IGitPlugin, ITranslate
 
     public string? Description { get; protected set; }
     public string? Name { get; protected set; }
-    public Image? Icon { get; protected set; }
+    public ReadOnlyMemory<byte>? Icon { get; protected set; }
 
     protected GitPluginBase(bool hasSettings)
     {
@@ -65,12 +65,11 @@ public abstract class GitPluginBase : IGitPlugin, ITranslate
     }
 
     /// <summary>
-    /// Run the plugin Execute method
+    ///  Runs the plugin, which may show its UI.
     /// </summary>
-    /// <param name="args">arguments from the UI</param>
-    /// <returns>true, if the revision grid need a refresh
-    /// false, otherwise </returns>
-    public abstract bool Execute(GitUIEventArgs args);
+    /// <param name="args">Arguments from the UI.</param>
+    /// <returns><see langword="true"/> if the revision grid needs a refresh; otherwise <see langword="false"/>.</returns>
+    public abstract Task<bool> ExecuteAsync(GitUIEventArgs args);
 
     protected void Translate(string? currentTranslation)
     {
@@ -81,14 +80,14 @@ public abstract class GitPluginBase : IGitPlugin, ITranslate
 
     public virtual void AddTranslationItems(ITranslation translation)
     {
-        string name = GetType().Name;
+        string name = TranslationCategoryAttribute.Of(this);
         TranslationUtils.AddTranslationItem(name, this, "Description", translation);
         TranslationUtils.AddTranslationItemsFromFields(name, this, translation);
     }
 
     public virtual void TranslateItems(ITranslation translation)
     {
-        string name = GetType().Name;
+        string name = TranslationCategoryAttribute.Of(this);
         TranslationUtils.TranslateProperty(name, this, nameof(Name), translation);
         TranslationUtils.TranslateItemsFromFields(name, this, translation);
     }

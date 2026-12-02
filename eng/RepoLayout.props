@@ -5,11 +5,7 @@
      Properties describing the layout of the repo.
   -->
   <PropertyGroup>
-    <!-- Set version for runtimeconfig.json, used by DotnetRuntimeBootstrapper for minimal version to support
-         To be kept in sync with the .NET SDK version in global.json
-    -->
-    <RuntimeFrameworkVersion>10.0.0</RuntimeFrameworkVersion>
-    <SolutionTargetFramework>net10.0-windows</SolutionTargetFramework>
+    <SolutionTargetFramework>net10.0</SolutionTargetFramework>
     <Configuration Condition="'$(Configuration)' == ''">Debug</Configuration>
     <Platform Condition="'$(Platform)' == ''">AnyCPU</Platform>
     <PlatformName Condition="'$(PlatformName)' == ''">$(Platform)</PlatformName>

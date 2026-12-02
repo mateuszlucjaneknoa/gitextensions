@@ -1,0 +1,75 @@
+﻿using GitCommands;
+using GitExtUtils.GitUI.Theming;
+
+namespace GitUI.Theming;
+
+public interface IThemePathProvider
+{
+    string GetThemePath(ThemeId id);
+
+    string AppThemesDirectory { get; }
+
+    string? UserThemesDirectory { get; }
+
+    string ThemeExtension { get; }
+}
+
+public class ThemePathProvider : IThemePathProvider
+{
+    private const string Subdirectory = "Themes";
+
+    public ThemePathProvider()
+        : this(AppSettings.GetGitExtensionsDirectory() ?? throw new DirectoryNotFoundException("Application directory not found"))
+    {
+    }
+
+    /// <summary>
+    ///  Initializes a new instance of the <see cref="ThemePathProvider"/> class for the app in <paramref name="appDirectory"/>
+    ///  (the Avalonia app passes <see cref="AppContext.BaseDirectory"/>, which is also right under a test host).
+    /// </summary>
+    public ThemePathProvider(string appDirectory)
+    {
+        AppThemesDirectory = Path.Join(appDirectory, Subdirectory);
+
+        string? userDirectory = AppSettings.ApplicationDataPath.Value;
+
+        // in portable version appDirectory and userDirectory are same,
+        // hence we don't have a separate directory for user themes
+        UserThemesDirectory = string.Equals(appDirectory, userDirectory, StringComparison.OrdinalIgnoreCase)
+            ? null
+            : Path.Join(userDirectory!, Subdirectory);
+
+        ThemeExtension = ".css";
+    }
+
+    public string AppThemesDirectory { get; }
+
+    public string? UserThemesDirectory { get; }
+
+    public string ThemeExtension { get; }
+
+    /// <exception cref="InvalidOperationException">
+    /// Attempt to resolve a custom theme from a %UserAppData% folder in a portable version.
+    /// </exception>
+    /// <exception cref="FileNotFoundException">Theme does not exist.</exception>
+    public string GetThemePath(ThemeId id)
+    {
+        string path;
+        if (id.IsBuiltin)
+        {
+            string name = id == ThemeId.DefaultLight ? ThemeId.InvariantThemeFileName : id.Name;
+            path = Path.Join(AppThemesDirectory, name + ThemeExtension);
+        }
+        else
+        {
+            if (UserThemesDirectory is null)
+            {
+                throw new InvalidOperationException("Portable mode only supports local themes");
+            }
+
+            path = Path.Join(UserThemesDirectory, id.Name + ThemeExtension);
+        }
+
+        return path;
+    }
+}

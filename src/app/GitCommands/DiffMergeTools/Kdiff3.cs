@@ -9,6 +9,9 @@ internal sealed class Kdiff3 : DiffMergeTool
     public override string MergeCommand => "\"$BASE\" \"$LOCAL\" \"$REMOTE\" -o \"$MERGED\"";
 
     /// <inheritdoc />
+    public override IEnumerable<string> MacOSExecutablePaths => ["/Applications/kdiff3.app/Contents/MacOS/kdiff3"];
+
+    /// <inheritdoc />
     public override string Name => "kdiff3";
 
     /// <inheritdoc />

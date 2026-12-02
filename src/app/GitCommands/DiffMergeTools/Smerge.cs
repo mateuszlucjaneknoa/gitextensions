@@ -12,6 +12,9 @@ internal sealed class Smerge : DiffMergeTool
     public override string MergeCommand => "mergetool \"$BASE\" \"$LOCAL\" \"$REMOTE\" -o=\"$MERGED\"";
 
     /// <inheritdoc />
+    public override IEnumerable<string> MacOSExecutablePaths => ["/Applications/Sublime Merge.app/Contents/SharedSupport/bin/smerge"];
+
+    /// <inheritdoc />
     public override string Name => "smerge";
 
     /// <inheritdoc />

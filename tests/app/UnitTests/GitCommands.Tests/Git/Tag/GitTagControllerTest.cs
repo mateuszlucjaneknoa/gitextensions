@@ -29,18 +29,22 @@ public class GitTagControllerTest
     }
 
     [Test]
-    public void CreateTagWithMessageThrowsIfTheWindowIsNull()
+    public async Task CreateTagWithMessagePassesANullOwnerThrough()
     {
+        // The owner is an opaque front-end window; null means the active window.
         GitCreateTagArgs args = CreateAnnotatedTagArgs();
-        ((Action)(() => _controller.CreateTag(args, parentWindow: null!))).Should().Throw<ArgumentNullException>();
+
+        await _controller.CreateTagAsync(args, owner: null);
+
+        await _uiCommands.Received(1).StartCommandLineProcessDialogAsync(Arg.Is<object?>(owner => owner == null), Arg.Is<IGitCommand>(cmd => cmd.Arguments.StartsWith("tag")));
     }
 
     [Test]
-    public void CreateTagWithMessageWritesTagMessageFile()
+    public async Task CreateTagWithMessageWritesTagMessageFile()
     {
         GitCreateTagArgs args = CreateAnnotatedTagArgs();
 
-        _controller.CreateTag(args, CreateTestingWindow());
+        await _controller.CreateTagAsync(args, CreateTestingWindow());
 
         _fileSystem.File.Received(1).WriteAllText(_tagMessageFile, "hello world");
     }
@@ -48,34 +52,34 @@ public class GitTagControllerTest
     [Test]
     [TestCase(true)]
     [TestCase(false)]
-    public void CreateTagWithMessageDeletesTheTemporaryFileForUiResult(bool uiResult)
+    public async Task CreateTagWithMessageDeletesTheTemporaryFileForUiResult(bool uiResult)
     {
         GitCreateTagArgs args = CreateAnnotatedTagArgs();
 
         _fileSystem.File.Exists(Arg.Is<string>(s => s != null)).Returns(true);
 
-        _uiCommands.StartCommandLineProcessDialog(Arg.Any<IWin32Window>(), Arg.Is<IGitCommand>(cmd => cmd.Arguments.StartsWith("tag")))
+        _uiCommands.StartCommandLineProcessDialogAsync(Arg.Any<object?>(), Arg.Is<IGitCommand>(cmd => cmd.Arguments.StartsWith("tag")))
             .Returns(uiResult);
 
-        _controller.CreateTag(args, CreateTestingWindow()).Should().Be(uiResult);
+        (await _controller.CreateTagAsync(args, CreateTestingWindow())).Should().Be(uiResult);
 
         _fileSystem.File.Received(1).Delete(_tagMessageFile);
     }
 
     [Test]
-    public void PassesCreatedArgsAndWindowToCommands()
+    public async Task PassesCreatedArgsAndWindowToCommands()
     {
         GitCreateTagArgs args = CreateAnnotatedTagArgs();
-        IWin32Window window = CreateTestingWindow();
+        object window = CreateTestingWindow();
 
-        _controller.CreateTag(args, window);
+        await _controller.CreateTagAsync(args, window);
 
-        _uiCommands.Received(1).StartCommandLineProcessDialog(window, Arg.Is<IGitCommand>(cmd => cmd.Arguments.StartsWith("tag")));
+        await _uiCommands.Received(1).StartCommandLineProcessDialogAsync(window, Arg.Is<IGitCommand>(cmd => cmd.Arguments.StartsWith("tag")));
     }
 
-    private static IWin32Window CreateTestingWindow()
+    private static object CreateTestingWindow()
     {
-        return Substitute.For<IWin32Window>();
+        return new object();
     }
 
     private static GitCreateTagArgs CreateAnnotatedTagArgs()

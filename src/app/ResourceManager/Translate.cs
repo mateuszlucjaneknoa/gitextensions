@@ -2,7 +2,7 @@
 
 namespace ResourceManager;
 
-/// <summary>Provides translation capabilities.</summary>
+/// <summary>Provides translation capabilities. The category is <see cref="TranslationCategoryAttribute.Of(object)"/>: the attribute, otherwise the type name.</summary>
 public class Translate : ITranslate
 {
     void IDisposable.Dispose()
@@ -12,11 +12,11 @@ public class Translate : ITranslate
 
     public virtual void AddTranslationItems(ITranslation translation)
     {
-        TranslationUtils.AddTranslationItemsFromFields(GetType().Name, this, translation);
+        TranslationUtils.AddTranslationItemsFromFields(TranslationCategoryAttribute.Of(this), this, translation);
     }
 
     public virtual void TranslateItems(ITranslation translation)
     {
-        TranslationUtils.TranslateItemsFromFields(GetType().Name, this, translation);
+        TranslationUtils.TranslateItemsFromFields(TranslationCategoryAttribute.Of(this), this, translation);
     }
 }

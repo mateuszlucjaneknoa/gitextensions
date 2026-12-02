@@ -8,6 +8,7 @@ namespace GitCommandsTests_Git;
 
 partial class CommandsTests
 {
+    [Platform(Include = "Win", Reason = "Uses Windows path syntax (drive letters, backslashes, UNC or WSL paths)")]
     [TestCase(@"C:\repos\feature", null, "worktree remove --force \"C:/repos/feature\"")]
     [TestCase(@"C:\my repos\work tree", null, "worktree remove --force \"C:/my repos/work tree\"")]
     [TestCase(@"\\wsl$\Ubuntu\home\me\wt", "Ubuntu", "worktree remove --force \"/home/me/wt\"")]
@@ -83,6 +84,7 @@ partial class CommandsTests
         }
     }
 
+    [Platform(Include = "Win", Reason = "Uses Windows path syntax (drive letters, backslashes, UNC or WSL paths)")]
     [Test]
     public void TryRemoveWorktree_should_report_both_errors_if_the_directory_cannot_be_deleted_either()
     {

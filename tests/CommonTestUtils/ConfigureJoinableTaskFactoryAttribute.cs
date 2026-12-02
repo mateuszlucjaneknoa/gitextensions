@@ -22,7 +22,7 @@ public sealed class ConfigureJoinableTaskFactoryAttribute : Attribute, ITestActi
 
     public ConfigureJoinableTaskFactoryAttribute()
     {
-        Application.ThreadException += HandleApplicationThreadException;
+        TaskManager.UnhandledException += HandleUnhandledException;
     }
 
     public void BeforeTest(ITest test)
@@ -48,13 +48,9 @@ public sealed class ConfigureJoinableTaskFactoryAttribute : Attribute, ITestActi
 
         Thread.CurrentThread.GetApartmentState().Should().Be(ApartmentState.STA);
 
-        // This form is created to obtain a UI synchronization context only.
-        using (new Form())
-        {
-            // Store the shared JoinableTaskContext
-            ThreadHelper.JoinableTaskContext = new JoinableTaskContext();
-            _hangReporter = new HangReporter(ThreadHelper.JoinableTaskContext);
-        }
+        // The test thread is the main thread; the JoinableTaskContext uses its current synchronization context.
+        ThreadHelper.JoinableTaskContext = new JoinableTaskContext();
+        _hangReporter = new HangReporter(ThreadHelper.JoinableTaskContext);
     }
 
     public void AfterTest(ITest test)
@@ -106,8 +102,8 @@ public sealed class ConfigureJoinableTaskFactoryAttribute : Attribute, ITestActi
         }
     }
 
-    private void HandleApplicationThreadException(object? sender, ThreadExceptionEventArgs e)
-        => StoreThreadException(e.Exception);
+    private void HandleUnhandledException(object? sender, UnhandledExceptionEventArgs e)
+        => StoreThreadException((Exception)e.ExceptionObject);
 
     private void StoreThreadException(Exception ex)
     {

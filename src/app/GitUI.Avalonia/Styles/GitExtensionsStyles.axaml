@@ -1,0 +1,120 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!--
+    Base styles on top of the Simple theme. Colours, fonts and the scroll-bar behaviour are application resources
+    set by AppResources from the Git Extensions theme, the design tokens and the desktop (design sheets §1, §2.3,
+    §5.1-§5.3, §7.5). Application styles win over the Simple control themes, including their template parts.
+  -->
+  <Style Selector="Window">
+    <Setter Property="FontFamily" Value="{DynamicResource ContentControlThemeFontFamily}" />
+    <Setter Property="FontSize" Value="{DynamicResource FontSizeNormal}" />
+  </Style>
+  <Style Selector="ScrollViewer">
+    <Setter Property="AllowAutoHide" Value="{DynamicResource GE.ScrollBars.AllowAutoHide}" />
+  </Style>
+
+  <!-- §5.1 Button (and the buttons that look like it): default, hover, pressed, disabled, default (accept), focus. -->
+  <Style Selector="Button, ToggleButton, RepeatButton">
+    <Setter Property="Background" Value="{DynamicResource GE.Button.Background}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource GE.Button.Border}" />
+    <Setter Property="Foreground" Value="{DynamicResource GE.Button.Foreground}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="0" />
+  </Style>
+  <Style Selector="Button[IsDefault=True] /template/ ContentPresenter#PART_ContentPresenter, Button:focus-visible /template/ ContentPresenter#PART_ContentPresenter, ToggleButton:focus-visible /template/ ContentPresenter#PART_ContentPresenter, RepeatButton:focus-visible /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="BorderBrush" Value="{DynamicResource GE.Button.BorderDefault}" />
+    <Setter Property="BorderThickness" Value="{DynamicResource GE.Cue.Thickness}" />
+  </Style>
+  <Style Selector="Button:pointerover /template/ ContentPresenter#PART_ContentPresenter, ToggleButton:pointerover /template/ ContentPresenter#PART_ContentPresenter, RepeatButton:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource GE.Button.BackgroundHover}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource GE.Button.BorderHover}" />
+  </Style>
+  <Style Selector="Button:pressed /template/ ContentPresenter#PART_ContentPresenter, ToggleButton:pressed /template/ ContentPresenter#PART_ContentPresenter, ToggleButton:checked /template/ ContentPresenter#PART_ContentPresenter, RepeatButton:pressed /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource GE.Button.BackgroundPressed}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource GE.Button.BorderPressed}" />
+  </Style>
+  <Style Selector="Button:disabled, ToggleButton:disabled, RepeatButton:disabled">
+    <Setter Property="Opacity" Value="1" />
+  </Style>
+  <Style Selector="Button:disabled /template/ ContentPresenter#PART_ContentPresenter, ToggleButton:disabled /template/ ContentPresenter#PART_ContentPresenter, RepeatButton:disabled /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource GE.Button.BackgroundDisabled}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource GE.Button.BorderDisabled}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="TextElement.Foreground" Value="{DynamicResource GE.Button.ForegroundDisabled}" />
+  </Style>
+
+  <!-- §5.2 A drop-down list (non-editable combo box) looks like a button, with the button's states; the arrow stays. -->
+  <Style Selector="ComboBox[IsEditable=False]">
+    <Setter Property="Background" Value="{DynamicResource GE.Button.Background}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource GE.Button.Border}" />
+    <Setter Property="Foreground" Value="{DynamicResource GE.Button.Foreground}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="0" />
+  </Style>
+  <Style Selector="ComboBox[IsEditable=False]:focus-visible /template/ Border#border">
+    <Setter Property="BorderBrush" Value="{DynamicResource GE.Button.BorderDefault}" />
+    <Setter Property="BorderThickness" Value="{DynamicResource GE.Cue.Thickness}" />
+  </Style>
+  <Style Selector="ComboBox[IsEditable=False]:pointerover /template/ Border#border">
+    <Setter Property="Background" Value="{DynamicResource GE.Button.BackgroundHover}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource GE.Button.BorderHover}" />
+  </Style>
+  <Style Selector="ComboBox[IsEditable=False]:pressed /template/ Border#border, ComboBox[IsEditable=False]:dropdownopen /template/ Border#border">
+    <Setter Property="Background" Value="{DynamicResource GE.Button.BackgroundPressed}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource GE.Button.BorderPressed}" />
+  </Style>
+  <Style Selector="ComboBox[IsEditable=False]:disabled">
+    <Setter Property="Opacity" Value="1" />
+    <Setter Property="Foreground" Value="{DynamicResource GE.Button.ForegroundDisabled}" />
+  </Style>
+  <Style Selector="ComboBox[IsEditable=False]:disabled /template/ Border#border">
+    <Setter Property="Opacity" Value="1" />
+    <Setter Property="Background" Value="{DynamicResource GE.Button.BackgroundDisabled}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource GE.Button.BorderDisabled}" />
+  </Style>
+
+  <!-- §5.2 Text inputs and editable combo boxes: Window background, accent border when focused; read-only on Control. -->
+  <Style Selector="TextBox, ComboBox[IsEditable=True]">
+    <Setter Property="Background" Value="{DynamicResource GE.Input.Background}" />
+    <Setter Property="Foreground" Value="{DynamicResource GE.Input.Foreground}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource GE.Input.Border}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="0" />
+  </Style>
+  <Style Selector="TextBox[IsReadOnly=True]">
+    <Setter Property="Background" Value="{DynamicResource GE.Input.BackgroundReadOnly}" />
+  </Style>
+  <Style Selector="TextBox:pointerover /template/ Border#border, ComboBox[IsEditable=True]:pointerover /template/ Border#border">
+    <Setter Property="BorderBrush" Value="{DynamicResource GE.Input.BorderHover}" />
+  </Style>
+  <Style Selector="TextBox:focus /template/ Border#border, ComboBox[IsEditable=True]:focus-within /template/ Border#border">
+    <Setter Property="BorderBrush" Value="{DynamicResource GE.Input.BorderFocus}" />
+    <Setter Property="BorderThickness" Value="{DynamicResource GE.Input.FocusThickness}" />
+  </Style>
+  <!-- Disabled text in GrayText, never adjusted for high contrast (D45): ThemeForegroundLow is the unadjusted GrayText. -->
+  <Style Selector="TextBox:disabled, ComboBox[IsEditable=True]:disabled">
+    <Setter Property="Foreground" Value="{DynamicResource ThemeForegroundLowBrush}" />
+  </Style>
+  <Style Selector="TextBox:disabled /template/ Border#border, ComboBox[IsEditable=True]:disabled /template/ Border#border">
+    <Setter Property="Opacity" Value="1" />
+    <Setter Property="Background" Value="{DynamicResource GE.Input.BackgroundDisabled}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource GE.Input.BorderDisabled}" />
+  </Style>
+
+  <!-- §5.3 Check box: dark tick on a white box (not the accent), accent border on hover, focus around the text only. -->
+  <Style Selector="CheckBox">
+    <Setter Property="HorizontalAlignment" Value="Left" />
+    <Setter Property="BorderBrush" Value="{DynamicResource GE.Check.Border}" />
+    <Setter Property="Background" Value="{DynamicResource GE.Check.Background}" />
+  </Style>
+  <Style Selector="CheckBox:pointerover /template/ Border#border">
+    <Setter Property="BorderBrush" Value="{DynamicResource GE.Check.BorderHover}" />
+  </Style>
+  <!-- With a pseudo-class, so the setter outranks the Fill set inside the Simple template. -->
+  <Style Selector="CheckBox:checked /template/ Path#checkMark, CheckBox:indeterminate /template/ Rectangle#indeterminateMark">
+    <Setter Property="Fill" Value="{DynamicResource GE.Check.Glyph}" />
+  </Style>
+  <Style Selector="CheckBox:checked:disabled /template/ Path#checkMark, CheckBox:indeterminate:disabled /template/ Rectangle#indeterminateMark">
+    <Setter Property="Fill" Value="{DynamicResource GE.Check.GlyphDisabled}" />
+  </Style>
+</Styles>

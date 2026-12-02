@@ -10,7 +10,14 @@ public class RecentRepoSplitterTests
     private static readonly string repoAnchoredInRecentPath = @"C:\this\is\a\repo_anchored_in_recent_path\";
     private static readonly string repoNotAnchoredPath = @"C:\this\is\a\repo_not_anchored_path\";
 
+    // POSIX twins of the paths above, for the tests that run on Linux and macOS.
+    private const string _posixAnchoredInTopPath1 = "/this/is/a/repo_anchored_in_top_path1/";
+    private const string _posixAnchoredInTopPath2 = "/this/is/a/repo_anchored_in_top_path2/";
+    private const string _posixAnchoredInRecentPath = "/this/is/a/repo_anchored_in_recent_path/";
+    private const string _posixNotAnchoredPath = "/this/is/a/repo_not_anchored_path/";
+
     #region Shortening strategy
+    [Platform(Include = "Win", Reason = "Uses Windows path syntax (drive letters, backslashes, UNC or WSL paths)")]
     [Test]
     public void SplitRecentRepos_Should_use_most_significant_folder_as_caption()
     {
@@ -33,6 +40,30 @@ public class RecentRepoSplitterTests
         recentRepoList.Should().ContainSingle();
     }
 
+    [Platform(Exclude = "Win", Reason = "POSIX twin of a Windows-only test")]
+    [Test]
+    public void SplitRecentRepos_Should_use_most_significant_folder_as_caption_posix()
+    {
+        List<Repository> history =
+        [
+            new Repository(_posixAnchoredInTopPath1) { Anchor = Repository.RepositoryAnchor.AnchoredInTop },
+        ];
+
+        RecentRepoSplitter sut = new()
+        {
+            ShorteningStrategy = GitCommands.ShorteningRecentRepoPathStrategy.MostSignDir
+        };
+        List<RecentRepoInfo> topRepoList = [];
+        List<RecentRepoInfo> recentRepoList = [];
+
+        sut.SplitRecentRepos(history, topRepoList, recentRepoList);
+
+        topRepoList.Should().ContainSingle();
+        topRepoList[0].Caption.Should().Be("repo_anchored_in_top_path1");
+        recentRepoList.Should().ContainSingle();
+    }
+
+    [Platform(Include = "Win", Reason = "Uses Windows path syntax (drive letters, backslashes, UNC or WSL paths)")]
     [TestCase(@"\\wsl$\Ubuntu\home\user\repo\")]
     [TestCase(@"\\wsl.localhost\Ubuntu\home\user\repo\")]
     public void SplitRecentRepos_should_not_mark_unique_wsl_captions(string path)
@@ -47,6 +78,7 @@ public class RecentRepoSplitterTests
         topRepoList.Should().ContainSingle().Which.Caption.Should().Be("repo");
     }
 
+    [Platform(Include = "Win", Reason = "Uses Windows path syntax (drive letters, backslashes, UNC or WSL paths)")]
     [TestCase(@"\\wsl$\Ubuntu\home\user\repo\", "repo (wsl)", false)]
     [TestCase(@"\\wsl$\Ubuntu\home\user\repo\", "repo (wsl)", true)]
     [TestCase(@"\\wsl.localhost\Ubuntu\home\user\repo\", "repo (wsl)", false)]
@@ -74,6 +106,7 @@ public class RecentRepoSplitterTests
         topRepoList.Single(repo => repo.Repo.Path == windowsPath).Caption.Should().Be("repo (X:)");
     }
 
+    [Platform(Include = "Win", Reason = "Uses Windows path syntax (drive letters, backslashes, UNC or WSL paths)")]
     [TestCase(@"\\wsl$\Ubuntu\home\user\repo\", @"\\wsl$\Debian\home\user\repo\", "repo (Ubuntu)", "repo (Debian)")]
     [TestCase(@"\\srv.a.tld\share\home\user\repo\", @"\\srv.b.tld\share\home\user\repo\", "repo (a)", "repo (b)")]
     [TestCase(@"\\srv\one\home\user\repo\", @"\\srv\two\home\user\repo\", "repo (one)", "repo (two)")]
@@ -94,6 +127,7 @@ public class RecentRepoSplitterTests
         topRepoList.Single(repo => repo.Repo.Path == path2).Caption.Should().Be(caption2);
     }
 
+    [Platform(Include = "Win", Reason = "Uses Windows path syntax (drive letters, backslashes, UNC or WSL paths)")]
     [Test]
     public void SplitRecentRepos_should_extend_unc_labels_until_unique()
     {
@@ -115,6 +149,7 @@ public class RecentRepoSplitterTests
         topRepoList.Single(repo => repo.Repo.Path == paths[2]).Caption.Should().Be(@"repo (y\s1)");
     }
 
+    [Platform(Include = "Win", Reason = "Uses Windows path syntax (drive letters, backslashes, UNC or WSL paths)")]
     [Test]
     public void SplitRecentRepos_should_label_drive_and_unc_with_same_suffix()
     {
@@ -135,6 +170,7 @@ public class RecentRepoSplitterTests
         topRepoList.Single(repo => repo.Repo.Path == uncPath).Caption.Should().Be("repo (server)");
     }
 
+    [Platform(Include = "Win", Reason = "Uses Windows path syntax (drive letters, backslashes, UNC or WSL paths)")]
     [TestCase(false)]
     [TestCase(true)]
     public void SplitRecentRepos_should_mark_colliding_drives(bool reverseOrder)
@@ -161,6 +197,7 @@ public class RecentRepoSplitterTests
         topRepoList.Single(repo => repo.Repo.Path == pathY).Caption.Should().Be("repo (Y:)");
     }
 
+    [Platform(Include = "Win", Reason = "Uses Windows path syntax (drive letters, backslashes, UNC or WSL paths)")]
     [TestCase(@"X:\home\other\repo\", "repo (user)", "repo (other)", false)]
     [TestCase(@"X:\home\other\repo\", "repo (user)", "repo (other)", true)]
     [TestCase(@"X:\projects\user\repo\", @"repo (home\user)", @"repo (projects\user)", false)]
@@ -188,6 +225,7 @@ public class RecentRepoSplitterTests
         topRepoList.Single(repo => repo.Repo.Path == windowsPath).Caption.Should().Be(windowsCaption);
     }
 
+    [Platform(Include = "Win", Reason = "Uses Windows path syntax (drive letters, backslashes, UNC or WSL paths)")]
     [TestCase(@"\\wsl$", "wsl", false)]
     [TestCase(@"\\wsl$", "wsl", true)]
     [TestCase(@"\\wsl.localhost", "wsl.localhost", false)]
@@ -241,6 +279,7 @@ public class RecentRepoSplitterTests
         recentRepoList.Should().ContainSingle();
     }
 
+    [Platform(Include = "Win", Reason = "Uses Windows path syntax (drive letters, backslashes, UNC or WSL paths)")]
     [Test]
     public void SplitRecentRepos_Should_not_shorten_but_handle_user_folder_as_caption()
     {
@@ -263,6 +302,7 @@ public class RecentRepoSplitterTests
         recentRepoList.Should().ContainSingle();
     }
 
+    [Platform(Include = "Win", Reason = "Uses Windows path syntax (drive letters, backslashes, UNC or WSL paths)")]
     [Test]
     public void SplitRecentRepos_Should_display_middle_dots_in_caption()
     {
@@ -290,6 +330,7 @@ public class RecentRepoSplitterTests
     #endregion
 
     #region Split repositories
+    [Platform(Include = "Win", Reason = "Uses Windows path syntax (drive letters, backslashes, UNC or WSL paths)")]
     [Test]
     public void SplitRecentRepos_Should_split_depending_anchor()
     {
@@ -322,6 +363,40 @@ public class RecentRepoSplitterTests
         recentRepoList[3].Caption.Should().Be("repo_not_anchored_path");
     }
 
+    [Platform(Exclude = "Win", Reason = "POSIX twin of a Windows-only test")]
+    [Test]
+    public void SplitRecentRepos_Should_split_depending_anchor_posix()
+    {
+        List<Repository> history =
+        [
+            new Repository(_posixAnchoredInTopPath1) { Anchor = Repository.RepositoryAnchor.AnchoredInTop },
+            new Repository(_posixAnchoredInTopPath2) { Anchor = Repository.RepositoryAnchor.AnchoredInTop },
+            new Repository(_posixAnchoredInRecentPath) { Anchor = Repository.RepositoryAnchor.AnchoredInRecent },
+            new Repository(_posixNotAnchoredPath) { Anchor = Repository.RepositoryAnchor.None },
+        ];
+
+        RecentRepoSplitter sut = new()
+        {
+            ShorteningStrategy = GitCommands.ShorteningRecentRepoPathStrategy.MostSignDir,
+            SortTopRepos = false,
+            SortRecentRepos = false
+        };
+        List<RecentRepoInfo> topRepoList = [];
+        List<RecentRepoInfo> recentRepoList = [];
+
+        sut.SplitRecentRepos(history, topRepoList, recentRepoList);
+
+        topRepoList.Should().HaveCount(2);
+        topRepoList[0].Caption.Should().Be("repo_anchored_in_top_path1");
+        topRepoList[1].Caption.Should().Be("repo_anchored_in_top_path2");
+        recentRepoList.Should().HaveCount(4);
+        recentRepoList[0].Caption.Should().Be("repo_anchored_in_top_path1");
+        recentRepoList[1].Caption.Should().Be("repo_anchored_in_top_path2");
+        recentRepoList[2].Caption.Should().Be("repo_anchored_in_recent_path");
+        recentRepoList[3].Caption.Should().Be("repo_not_anchored_path");
+    }
+
+    [Platform(Include = "Win", Reason = "Uses Windows path syntax (drive letters, backslashes, UNC or WSL paths)")]
     [Test]
     public void SplitRecentRepos_Should_split_depending_anchor_and_sort_alphabetically()
     {
@@ -355,6 +430,41 @@ public class RecentRepoSplitterTests
         recentRepoList[3].Caption.Should().Be("repo_not_anchored_path");
     }
 
+    [Platform(Exclude = "Win", Reason = "POSIX twin of a Windows-only test")]
+    [Test]
+    public void SplitRecentRepos_Should_split_depending_anchor_and_sort_alphabetically_posix()
+    {
+        List<Repository> history =
+        [
+            // Unsorted!
+            new Repository(_posixNotAnchoredPath) { Anchor = Repository.RepositoryAnchor.None },
+            new Repository(_posixAnchoredInRecentPath) { Anchor = Repository.RepositoryAnchor.AnchoredInRecent },
+            new Repository(_posixAnchoredInTopPath2) { Anchor = Repository.RepositoryAnchor.AnchoredInTop },
+            new Repository(_posixAnchoredInTopPath1) { Anchor = Repository.RepositoryAnchor.AnchoredInTop },
+        ];
+
+        RecentRepoSplitter sut = new()
+        {
+            ShorteningStrategy = GitCommands.ShorteningRecentRepoPathStrategy.MostSignDir,
+            SortTopRepos = true,
+            SortRecentRepos = true
+        };
+        List<RecentRepoInfo> topRepoList = [];
+        List<RecentRepoInfo> recentRepoList = [];
+
+        sut.SplitRecentRepos(history, topRepoList, recentRepoList);
+
+        topRepoList.Should().HaveCount(2);
+        topRepoList[0].Caption.Should().Be("repo_anchored_in_top_path1");
+        topRepoList[1].Caption.Should().Be("repo_anchored_in_top_path2");
+        recentRepoList.Should().HaveCount(4);
+        recentRepoList[0].Caption.Should().Be("repo_anchored_in_recent_path");
+        recentRepoList[1].Caption.Should().Be("repo_anchored_in_top_path1");
+        recentRepoList[2].Caption.Should().Be("repo_anchored_in_top_path2");
+        recentRepoList[3].Caption.Should().Be("repo_not_anchored_path");
+    }
+
+    [Platform(Include = "Win", Reason = "Uses Windows path syntax (drive letters, backslashes, UNC or WSL paths)")]
     [Test]
     public void SplitRecentRepos_Should_split_depending_anchor_and_sort_alphabetically_Hiding_Top_Repo_In_Recent_list()
     {
@@ -365,6 +475,39 @@ public class RecentRepoSplitterTests
             new Repository(repoAnchoredInRecentPath) { Anchor = Repository.RepositoryAnchor.AnchoredInRecent },
             new Repository(repoAnchoredInTopPath2) { Anchor = Repository.RepositoryAnchor.AnchoredInTop },
             new Repository(repoAnchoredInTopPath1) { Anchor = Repository.RepositoryAnchor.AnchoredInTop },
+        ];
+
+        RecentRepoSplitter sut = new()
+        {
+            ShorteningStrategy = GitCommands.ShorteningRecentRepoPathStrategy.MostSignDir,
+            SortTopRepos = true,
+            SortRecentRepos = true,
+            HideTopRepositoriesFromRecentList = true
+        };
+        List<RecentRepoInfo> topRepoList = [];
+        List<RecentRepoInfo> recentRepoList = [];
+
+        sut.SplitRecentRepos(history, topRepoList, recentRepoList);
+
+        topRepoList.Should().HaveCount(2);
+        topRepoList[0].Caption.Should().Be("repo_anchored_in_top_path1");
+        topRepoList[1].Caption.Should().Be("repo_anchored_in_top_path2");
+        recentRepoList.Should().HaveCount(2);
+        recentRepoList[0].Caption.Should().Be("repo_anchored_in_recent_path");
+        recentRepoList[1].Caption.Should().Be("repo_not_anchored_path");
+    }
+
+    [Platform(Exclude = "Win", Reason = "POSIX twin of a Windows-only test")]
+    [Test]
+    public void SplitRecentRepos_Should_split_depending_anchor_and_sort_alphabetically_Hiding_Top_Repo_In_Recent_list_posix()
+    {
+        List<Repository> history =
+        [
+            // Unsorted!
+            new Repository(_posixNotAnchoredPath) { Anchor = Repository.RepositoryAnchor.None },
+            new Repository(_posixAnchoredInRecentPath) { Anchor = Repository.RepositoryAnchor.AnchoredInRecent },
+            new Repository(_posixAnchoredInTopPath2) { Anchor = Repository.RepositoryAnchor.AnchoredInTop },
+            new Repository(_posixAnchoredInTopPath1) { Anchor = Repository.RepositoryAnchor.AnchoredInTop },
         ];
 
         RecentRepoSplitter sut = new()

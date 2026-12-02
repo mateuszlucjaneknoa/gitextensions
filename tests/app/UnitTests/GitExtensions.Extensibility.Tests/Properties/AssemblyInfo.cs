@@ -1,4 +1,1 @@
-﻿using CommonTestUtils;
-
-[assembly: TestAppSettings]
-[assembly: Category("UnitTests")]
+﻿[assembly: Category("UnitTests")]

@@ -5,6 +5,8 @@
 /// </summary>
 public class Theme : IThemeSerializationData
 {
+    private const double DarkLightnessThreshold = 0.5;
+
     private static Theme? _default;
 
     private readonly IReadOnlyDictionary<AppColor, Color> _appColorValues;
@@ -28,12 +30,9 @@ public class Theme : IThemeSerializationData
     public ThemeId Id { get; }
 
     /// <summary>
-    /// Get the Windows SystemColorMode for this theme, based on the background color.
+    ///  Gets whether this theme is dark, based on its panel background color.
     /// </summary>
-    public SystemColorMode SystemColorMode
-        => new HslColor(GetColor(AppColor.PanelBackground)).L < 0.5
-            ? SystemColorMode.Dark
-            : SystemColorMode.Classic;
+    public bool IsDark => new HslColor(GetColor(AppColor.PanelBackground)).L < DarkLightnessThreshold;
 
     /// <summary>
     /// Get GitExtensions app-specific color value as defined by this instance. If not defined,
