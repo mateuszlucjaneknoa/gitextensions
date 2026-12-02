@@ -384,4 +384,104 @@ public sealed class FormBrowseKeyboardTests
         clicks.Should().Be(1);
         MenuModeShouldHaveEndedWithFocusOn(window, window.RevisionGrid);
     }
+
+    // ---- Re-test 4 (G12): neighbours of GE-012-D18 ----
+
+    private static IEnumerable<TestCaseData> TopLevelMnemonics()
+    {
+        foreach (string key in new[] { "S", "R", "N", "C", "P", "H" })
+        {
+            yield return new TestCaseData(key).SetArgDisplayNames("Alt+" + key);
+        }
+    }
+
+    // GE-012-D18 class: whichever top-level menu Alt+letter opens, Esc twice ends menu mode on the old focus and Tab x4 moves on.
+    [AvaloniaTest]
+    [TestCaseSource(nameof(TopLevelMnemonics))]
+    public void Alt_letter_Esc_Esc_then_Tab_should_restore_the_focus_and_keep_moving(string letter)
+    {
+        FormBrowse window = _windows.Open(_linux, BrowseWindows.SampleRepository);
+        window.RevisionGrid.Focus();
+        BrowseWindows.Pump();
+
+        Press(window, Enum.Parse<PhysicalKey>(letter), RawInputModifiers.Alt);
+        window.mainMenuStrip.IsOpen.Should().BeTrue($"Alt+{letter} should open a menu");
+        Press(window, PhysicalKey.Escape);
+        Press(window, PhysicalKey.Escape);
+
+        MenuModeShouldHaveEndedWithFocusOn(window, window.RevisionGrid);
+        TabShouldKeepMoving(window);
+    }
+
+    // GE-012-D18 neighbour: a submenu opened from a drop-down; Esc closes the submenu, then the drop-down, then menu mode.
+    [AvaloniaTest]
+    public void Alt_R_then_a_submenu_then_Esc_x3_should_restore_the_focus()
+    {
+        FormBrowse window = _windows.Open(_linux, BrowseWindows.SampleRepository);
+        window.RevisionGrid.Focus();
+        BrowseWindows.Pump();
+
+        Press(window, PhysicalKey.R, RawInputModifiers.Alt);
+        Press(window, PhysicalKey.G);
+        Press(window, PhysicalKey.Escape);
+        Press(window, PhysicalKey.Escape);
+        Press(window, PhysicalKey.Escape);
+
+        MenuModeShouldHaveEndedWithFocusOn(window, window.RevisionGrid);
+        TabShouldKeepMoving(window);
+    }
+
+    // GE-012-D18 neighbour: menu mode left through the menu/toolbar cycle (F10, Ctrl+Tab into the toolbar), then Esc.
+    [AvaloniaTest]
+    public void F10_Ctrl_Tab_into_a_toolbar_then_Esc_then_Tab_should_not_stick_on_the_menu_bar()
+    {
+        FormBrowse window = _windows.Open(_linux, BrowseWindows.SampleRepository);
+        window.RevisionGrid.Focus();
+        BrowseWindows.Pump();
+
+        Press(window, PhysicalKey.F10);
+        Press(window, PhysicalKey.Tab, RawInputModifiers.Control);
+        Press(window, PhysicalKey.Escape);
+        window.mainMenuStrip.IsOpen.Should().BeFalse();
+        TabShouldKeepMoving(window);
+    }
+
+    // GE-012-D18 neighbour: Shift+Tab backwards after menu mode must not stick either.
+    [AvaloniaTest]
+    public void Alt_C_Esc_Esc_then_Shift_Tab_should_keep_moving_backwards()
+    {
+        FormBrowse window = _windows.Open(_linux, BrowseWindows.SampleRepository);
+        window.RevisionGrid.Focus();
+        BrowseWindows.Pump();
+
+        Press(window, PhysicalKey.C, RawInputModifiers.Alt);
+        Press(window, PhysicalKey.Escape);
+        Press(window, PhysicalKey.Escape);
+        List<object?> visited = [];
+        for (int i = 0; i < 4; i++)
+        {
+            Press(window, PhysicalKey.Tab, RawInputModifiers.Shift);
+            visited.Add(Focused(window));
+        }
+
+        visited.Distinct().Count().Should().BeGreaterThan(2);
+        visited.Should().NotContain(item => item is MenuItem);
+    }
+
+    // GE-012-D18 neighbour: on macOS there is no in-window menu; F10 and Alt+letter must not enter menu mode and Tab keeps moving.
+    [AvaloniaTest]
+    public void On_macOS_F10_and_Alt_C_should_not_open_a_menu_and_Tab_should_keep_moving()
+    {
+        FormBrowse window = _windows.Open(_macOS, BrowseWindows.SampleRepository);
+        window.RevisionGrid.Focus();
+        BrowseWindows.Pump();
+
+        Press(window, PhysicalKey.F10);
+        Press(window, PhysicalKey.C, RawInputModifiers.Alt);
+        Press(window, PhysicalKey.Escape);
+
+        window.mainMenuStrip.IsOpen.Should().BeFalse();
+        Focused(window).Should().BeSameAs(window.RevisionGrid);
+        TabShouldKeepMoving(window);
+    }
 }
